@@ -2,8 +2,19 @@ import { useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useGameStore } from '../../store/gameStore'
 import { supabase } from '../../lib/supabase'
+import { shuffleSpectrums } from '../../lib/spectrums'
+import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX } from '../../lib/constants'
 import type { Game } from '../../lib/types'
 import Lobby from '../lobby/Lobby'
+import ClueGiverView from '../phases/ClueGiverView'
+import ClueWaitingView from '../phases/ClueWaitingView'
+import GuessPhase from '../phases/GuessPhase'
+import OpposingGuessPhase from '../phases/OpposingGuessPhase'
+import RevealPhase from '../phases/RevealPhase'
+import FinalScore from '../phases/FinalScore'
+
+// Shuffle spectrums once per session
+const sessionSpectrums = shuffleSpectrums()
 
 export default function GameScreen() {
   const { roomCode } = useParams<{ roomCode: string }>()
@@ -11,10 +22,14 @@ export default function GameScreen() {
   const gameId = useGameStore((s) => s.gameId)
   const sessionToken = useGameStore((s) => s.sessionToken)
   const game = useGameStore((s) => s.game)
+  const currentRound = useGameStore((s) => s.currentRound)
   const setGame = useGameStore((s) => s.setGame)
   const setPlayers = useGameStore((s) => s.setPlayers)
   const setCurrentRound = useGameStore((s) => s.setCurrentRound)
   const setReadyPlayerIds = useGameStore((s) => s.setReadyPlayerIds)
+  const setNeedleAngle = useGameStore((s) => s.setNeedleAngle)
+  const isMyTurnToClue = useGameStore((s) => s.isMyTurnToClue())
+  const myPlayer = useGameStore((s) => s.getMyPlayer())
 
   const loadState = useCallback(async () => {
     if (!gameId) return
@@ -44,6 +59,35 @@ export default function GameScreen() {
     loadState()
   }, [gameId, roomCode, loadState])
 
+  // Initialize round with spectrum + target when a new round is created with empty spectrum
+  useEffect(() => {
+    if (!currentRound || !sessionToken || !myPlayer?.is_host) return
+    if (currentRound.spectrum_left !== '') return // Already initialized
+
+    const spectrumIndex = (currentRound.round_number - 1) % sessionSpectrums.length
+    const spectrum = sessionSpectrums[spectrumIndex]
+    const targetAngle = Math.floor(
+      Math.random() * (TARGET_ANGLE_MAX - TARGET_ANGLE_MIN) + TARGET_ANGLE_MIN
+    )
+
+    supabase.rpc('init_round', {
+      p_round_id: currentRound.id,
+      p_spectrum_left: spectrum.left,
+      p_spectrum_right: spectrum.right,
+      p_target_angle: targetAngle,
+      p_session_token: sessionToken,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentRound?.id, currentRound?.spectrum_left, sessionToken, myPlayer?.is_host])
+
+  // Reset needle angle when a new round starts
+  useEffect(() => {
+    if (currentRound?.phase === 'clue' || currentRound?.phase === 'guess') {
+      setNeedleAngle(90)
+    }
+  }, [currentRound?.id, currentRound?.phase, setNeedleAngle])
+
+  // Subscribe to realtime changes
   useEffect(() => {
     if (!gameId) return
 
@@ -78,7 +122,17 @@ export default function GameScreen() {
             .eq('game_id', gameId)
             .order('round_number', { ascending: false })
             .limit(1)
-          if (data?.[0]) setCurrentRound(data[0])
+          if (data?.[0]) {
+            setCurrentRound(data[0])
+            // Also refresh ready players
+            const readyRes = await supabase
+              .from('ready_players')
+              .select('player_id')
+              .eq('round_id', data[0].id)
+            if (readyRes.data) {
+              setReadyPlayerIds(readyRes.data.map((r) => r.player_id))
+            }
+          }
         }
       )
       .on(
@@ -101,6 +155,7 @@ export default function GameScreen() {
     }
   }, [gameId, roomCode, setGame, setPlayers, setCurrentRound, setReadyPlayerIds])
 
+  // Redirect if no session
   useEffect(() => {
     if (!sessionToken || !gameId) {
       navigate('/')
@@ -119,16 +174,37 @@ export default function GameScreen() {
     return <Lobby />
   }
 
-  // TODO: Phase 4+ - render game phases
-  return (
-    <div className="flex flex-col items-center justify-center min-h-[100dvh] px-6 gap-4">
-      <p className="text-text-secondary">Game in progress</p>
-      <p className="text-2xl font-bold">
-        Round {game.current_round} / {game.total_rounds}
-      </p>
-      <p className="text-lg">
-        Team 1: {game.team_1_score} | Team 2: {game.team_2_score}
-      </p>
-    </div>
-  )
+  if (game.status === 'finished') {
+    return <FinalScore />
+  }
+
+  // Game in progress - render based on current phase
+  if (!currentRound || currentRound.spectrum_left === '') {
+    return (
+      <div className="flex items-center justify-center min-h-[100dvh]">
+        <div className="text-text-secondary text-lg">Setting up round...</div>
+      </div>
+    )
+  }
+
+  switch (currentRound.phase) {
+    case 'clue':
+      return isMyTurnToClue ? <ClueGiverView /> : <ClueWaitingView />
+
+    case 'guess':
+      return <GuessPhase />
+
+    case 'opposing_guess':
+      return <OpposingGuessPhase />
+
+    case 'reveal':
+      return <RevealPhase />
+
+    default:
+      return (
+        <div className="flex items-center justify-center min-h-[100dvh]">
+          <div className="text-text-secondary">Unknown phase: {currentRound.phase}</div>
+        </div>
+      )
+  }
 }
