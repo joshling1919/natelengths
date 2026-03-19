@@ -12,6 +12,9 @@ import GuessPhase from '../phases/GuessPhase'
 import OpposingGuessPhase from '../phases/OpposingGuessPhase'
 import RevealPhase from '../phases/RevealPhase'
 import FinalScore from '../phases/FinalScore'
+import EmojiOverlay from '../emoji/EmojiOverlay'
+import EmojiBar from '../emoji/EmojiBar'
+import { useFloatingEmojis } from '../../hooks/useFloatingEmojis'
 
 // Shuffle spectrums once per session
 const sessionSpectrums = shuffleSpectrums()
@@ -28,8 +31,11 @@ export default function GameScreen() {
   const setCurrentRound = useGameStore((s) => s.setCurrentRound)
   const setReadyPlayerIds = useGameStore((s) => s.setReadyPlayerIds)
   const setNeedleAngle = useGameStore((s) => s.setNeedleAngle)
+  const playerId = useGameStore((s) => s.playerId)
   const isMyTurnToClue = useGameStore((s) => s.isMyTurnToClue())
   const myPlayer = useGameStore((s) => s.getMyPlayer())
+
+  const { emojis, removeEmoji, sendEmoji } = useFloatingEmojis(roomCode, playerId)
 
   const loadState = useCallback(async () => {
     if (!gameId) return
@@ -175,7 +181,15 @@ export default function GameScreen() {
   }
 
   if (game.status === 'finished') {
-    return <FinalScore />
+    return (
+      <>
+        <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
+        <FinalScore />
+        <div className="fixed bottom-4 left-0 right-0 z-40">
+          <EmojiBar onSend={sendEmoji} />
+        </div>
+      </>
+    )
   }
 
   // Game in progress - render based on current phase
@@ -187,24 +201,39 @@ export default function GameScreen() {
     )
   }
 
+  const showEmojiBar = currentRound.phase !== 'clue'
+
+  let phaseView: React.ReactNode
   switch (currentRound.phase) {
     case 'clue':
-      return isMyTurnToClue ? <ClueGiverView /> : <ClueWaitingView />
-
+      phaseView = isMyTurnToClue ? <ClueGiverView /> : <ClueWaitingView />
+      break
     case 'guess':
-      return <GuessPhase />
-
+      phaseView = <GuessPhase />
+      break
     case 'opposing_guess':
-      return <OpposingGuessPhase />
-
+      phaseView = <OpposingGuessPhase />
+      break
     case 'reveal':
-      return <RevealPhase />
-
+      phaseView = <RevealPhase />
+      break
     default:
-      return (
+      phaseView = (
         <div className="flex items-center justify-center min-h-[100dvh]">
           <div className="text-text-secondary">Unknown phase: {currentRound.phase}</div>
         </div>
       )
   }
+
+  return (
+    <>
+      <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
+      {phaseView}
+      {showEmojiBar && (
+        <div className="fixed bottom-4 left-0 right-0 z-40">
+          <EmojiBar onSend={sendEmoji} />
+        </div>
+      )}
+    </>
+  )
 }
