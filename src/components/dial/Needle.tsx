@@ -1,0 +1,49 @@
+import { angleToPoint, DIAL_CENTER_X, DIAL_CENTER_Y, HANDLE_RADIUS } from './dialGeometry'
+
+interface NeedleProps {
+  angle: number
+  draggable: boolean
+  onPointerDown?: (e: React.PointerEvent) => void
+}
+
+export default function Needle({ angle, draggable, onPointerDown }: NeedleProps) {
+  const handlePos = angleToPoint(angle)
+
+  return (
+    <g>
+      {/* Needle line from center to handle */}
+      <line
+        x1={DIAL_CENTER_X}
+        y1={DIAL_CENTER_Y}
+        x2={handlePos.x}
+        y2={handlePos.y}
+        stroke="#E63946"
+        strokeWidth={3}
+        strokeLinecap="round"
+      />
+
+      {/* Draggable handle circle */}
+      <circle
+        cx={handlePos.x}
+        cy={handlePos.y}
+        r={HANDLE_RADIUS}
+        fill="#E63946"
+        stroke="#FF6B6B"
+        strokeWidth={2}
+        style={{
+          cursor: draggable ? 'grab' : 'default',
+          filter: 'drop-shadow(0 0 8px rgba(230, 57, 70, 0.5))',
+        }}
+        onPointerDown={draggable ? onPointerDown : undefined}
+      />
+
+      {/* Small center dot */}
+      <circle
+        cx={DIAL_CENTER_X}
+        cy={DIAL_CENTER_Y}
+        r={6}
+        fill="#E63946"
+      />
+    </g>
+  )
+}
