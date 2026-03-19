@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useGameStore } from '../../store/gameStore'
 import { supabase } from '../../lib/supabase'
 import { useDialChannel } from '../../hooks/useDialChannel'
@@ -12,19 +13,41 @@ export default function GuessPhase() {
   const players = useGameStore((s) => s.players)
   const isActive = useGameStore((s) => s.isActiveTeamMember())
   const isClueGiver = useGameStore((s) => s.isMyTurnToClue())
+  const lockedRef = useRef(false)
 
   const { handleAngleChange, needleAngle } = useDialChannel(roomCode ?? undefined)
+
+  const activeTeamPlayers = currentRound
+    ? players.filter(
+        (p) => p.team === currentRound.active_team && p.id !== currentRound.clue_giver_id
+      )
+    : []
+  const readyCount = activeTeamPlayers.filter((p) => readyPlayerIds.includes(p.id)).length
+  const totalGuessers = activeTeamPlayers.length
+  const allReady = readyCount === totalGuessers && totalGuessers > 0
+
+  // Auto-lock when all guessers are ready (exactly once)
+  useEffect(() => {
+    if (!allReady || !isActive || isClueGiver || lockedRef.current) return
+    if (!currentRound || !sessionToken) return
+
+    lockedRef.current = true
+    supabase.rpc('lock_guess', {
+      p_round_id: currentRound.id,
+      p_angle: needleAngle,
+      p_session_token: sessionToken,
+    })
+  }, [allReady, isActive, isClueGiver, currentRound, sessionToken, needleAngle])
+
+  // Reset lock flag when round changes
+  useEffect(() => {
+    lockedRef.current = false
+  }, [currentRound?.id])
 
   if (!currentRound) return null
 
   const canDrag = isActive && !isClueGiver
   const isReady = playerId ? readyPlayerIds.includes(playerId) : false
-
-  const activeTeamPlayers = players.filter(
-    (p) => p.team === currentRound.active_team && p.id !== currentRound.clue_giver_id
-  )
-  const readyCount = activeTeamPlayers.filter((p) => readyPlayerIds.includes(p.id)).length
-  const totalGuessers = activeTeamPlayers.length
 
   const handleReady = async () => {
     if (!currentRound || !playerId) return
@@ -32,21 +55,6 @@ export default function GuessPhase() {
       round_id: currentRound.id,
       player_id: playerId,
     })
-  }
-
-  const handleLockIn = async () => {
-    if (!currentRound || !sessionToken) return
-    await supabase.rpc('lock_guess', {
-      p_round_id: currentRound.id,
-      p_angle: needleAngle,
-      p_session_token: sessionToken,
-    })
-  }
-
-  // Auto-lock when all guessers are ready
-  const allReady = readyCount === totalGuessers && totalGuessers > 0
-  if (allReady && isActive && !isClueGiver) {
-    handleLockIn()
   }
 
   return (
@@ -75,11 +83,11 @@ export default function GuessPhase() {
         <div className="flex flex-col items-center gap-3 w-full max-w-xs">
           <p className="text-text-secondary text-sm">
             {isReady
-              ? `You're ready! Waiting for consensus...`
+              ? "You're ready! Waiting for consensus..."
               : 'Drag the needle, then lock in'}
           </p>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 w-full">
             <span className="text-text-secondary text-sm">
               {readyCount}/{totalGuessers}
             </span>
@@ -92,7 +100,7 @@ export default function GuessPhase() {
                   : 'bg-accent text-bg-primary'
               }`}
             >
-              {isReady ? 'Ready ✓' : "I'm Ready"}
+              {isReady ? 'Ready' : "I'm Ready"}
             </button>
           </div>
         </div>

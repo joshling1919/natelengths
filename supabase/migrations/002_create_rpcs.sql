@@ -204,7 +204,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Submit a clue (clue giver only)
+-- Submit a clue (clue giver only, must be in clue phase)
 CREATE OR REPLACE FUNCTION submit_clue(
   p_round_id UUID,
   p_clue TEXT,
@@ -213,20 +213,25 @@ CREATE OR REPLACE FUNCTION submit_clue(
 RETURNS VOID AS $$
 DECLARE
   v_clue_giver_id UUID;
+  v_phase TEXT;
   v_player_id UUID;
 BEGIN
-  SELECT clue_giver_id INTO v_clue_giver_id FROM rounds WHERE id = p_round_id;
+  SELECT clue_giver_id, phase INTO v_clue_giver_id, v_phase FROM rounds WHERE id = p_round_id;
   SELECT id INTO v_player_id FROM players WHERE session_token = p_session_token;
 
   IF v_player_id IS NULL OR v_player_id != v_clue_giver_id THEN
     RAISE EXCEPTION 'Only the clue giver can submit a clue';
   END IF;
 
-  UPDATE rounds SET clue = p_clue, phase = 'guess' WHERE id = p_round_id;
+  IF v_phase != 'clue' THEN
+    RETURN; -- Idempotent: already past clue phase
+  END IF;
+
+  UPDATE rounds SET clue = p_clue, phase = 'guess' WHERE id = p_round_id AND phase = 'clue';
 END;
 $$ LANGUAGE plpgsql;
 
--- Lock in the team's guess
+-- Lock in the team's guess (must be in guess phase)
 CREATE OR REPLACE FUNCTION lock_guess(
   p_round_id UUID,
   p_angle FLOAT,
@@ -236,10 +241,15 @@ RETURNS VOID AS $$
 DECLARE
   v_game_id UUID;
   v_active_team INTEGER;
+  v_phase TEXT;
   v_player_team INTEGER;
 BEGIN
-  SELECT r.game_id, r.active_team INTO v_game_id, v_active_team
+  SELECT r.game_id, r.active_team, r.phase INTO v_game_id, v_active_team, v_phase
   FROM rounds r WHERE r.id = p_round_id;
+
+  IF v_phase != 'guess' THEN
+    RETURN; -- Idempotent: already past guess phase
+  END IF;
 
   SELECT team INTO v_player_team
   FROM players WHERE session_token = p_session_token AND game_id = v_game_id;
@@ -248,11 +258,12 @@ BEGIN
     RAISE EXCEPTION 'Only the active team can lock in a guess';
   END IF;
 
-  UPDATE rounds SET guess_angle = p_angle, phase = 'opposing_guess' WHERE id = p_round_id;
+  UPDATE rounds SET guess_angle = p_angle, phase = 'opposing_guess'
+  WHERE id = p_round_id AND phase = 'guess';
 END;
 $$ LANGUAGE plpgsql;
 
--- Submit opposing team's left/right guess
+-- Submit opposing team's left/right guess (must be in opposing_guess phase)
 CREATE OR REPLACE FUNCTION submit_opposing_guess(
   p_round_id UUID,
   p_direction TEXT,
@@ -262,6 +273,7 @@ RETURNS JSONB AS $$
 DECLARE
   v_game_id UUID;
   v_active_team INTEGER;
+  v_phase TEXT;
   v_player_team INTEGER;
   v_target_angle FLOAT;
   v_guess_angle FLOAT;
@@ -269,9 +281,13 @@ DECLARE
   v_opposing_bonus INTEGER;
   v_distance FLOAT;
 BEGIN
-  SELECT r.game_id, r.active_team, r.target_angle, r.guess_angle
-  INTO v_game_id, v_active_team, v_target_angle, v_guess_angle
+  SELECT r.game_id, r.active_team, r.target_angle, r.guess_angle, r.phase
+  INTO v_game_id, v_active_team, v_target_angle, v_guess_angle, v_phase
   FROM rounds r WHERE r.id = p_round_id;
+
+  IF v_phase != 'opposing_guess' THEN
+    RETURN jsonb_build_object('already_processed', true);
+  END IF;
 
   SELECT team INTO v_player_team
   FROM players WHERE session_token = p_session_token AND game_id = v_game_id;
@@ -298,13 +314,13 @@ BEGIN
     END IF;
   END IF;
 
-  -- Update round
+  -- Update round (with phase guard for idempotency)
   UPDATE rounds
   SET opposing_guess = p_direction,
       active_team_score = v_active_score,
       opposing_team_bonus = v_opposing_bonus,
       phase = 'reveal'
-  WHERE id = p_round_id;
+  WHERE id = p_round_id AND phase = 'opposing_guess';
 
   -- Update game scores
   IF v_active_team = 1 THEN
