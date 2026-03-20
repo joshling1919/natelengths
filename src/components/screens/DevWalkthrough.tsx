@@ -249,12 +249,12 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'clue' && (
-          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4 gap-2">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4 gap-2">
             <p className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0">
               {clueGiver?.emoji} {clueGiver?.name}&apos;s turn to give a clue
             </p>
 
-            <div className="flex-1 min-h-0 flex items-start">
+            <div className="flex-1 min-h-0 flex items-center justify-center">
               <Dial
                 className="w-full max-w-[430px] mx-auto"
                 angle={90}
@@ -293,7 +293,7 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'guess' && (
-          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-xs uppercase tracking-wider">
                 {clueGiver?.name}&apos;s clue
@@ -301,7 +301,7 @@ export default function DevWalkthrough() {
               <p className="text-[clamp(38px,11vw,56px)] font-black uppercase leading-none mt-1">{submittedClue}</p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-start">
+            <div className="flex-1 min-h-0 flex items-center justify-center">
               <Dial
                 className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}
@@ -339,13 +339,13 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'opposing' && (
-          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-sm uppercase tracking-wider">Clue</p>
               <p className="text-5xl font-black uppercase leading-none mt-1">{submittedClue}</p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-start">
+            <div className="flex-1 min-h-0 flex items-center justify-center">
               <Dial
                 className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}
@@ -444,7 +444,7 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'final' && (
-          <div className="h-full w-full flex flex-col px-5 pt-3 pb-2">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4">
             <p
               className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0"
               style={{ animation: 'fadeSlideUp 0.5s ease-out both' }}
