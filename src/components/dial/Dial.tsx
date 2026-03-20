@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { DIAL_VIEWBOX_WIDTH, DIAL_VIEWBOX_HEIGHT, DIAL_CENTER_X, DIAL_CENTER_Y, DIAL_RADIUS } from './dialGeometry'
 import { useDial } from '../../hooks/useDial'
 import DialArc from './DialArc'
@@ -29,6 +30,10 @@ export default function Dial({
   spectrumLeft,
   spectrumRight,
 }: DialProps) {
+  const instanceId = useId()
+  const clipId = `dialClip-${instanceId}`
+  const gradientId = `arcGradient-${instanceId}`
+
   const { svgRef, handlePointerDown, handlePointerMove, handlePointerUp } = useDial({
     onAngleChange,
     onDragStart,
@@ -54,12 +59,12 @@ export default function Dial({
       >
         {/* Clip to semicircle so arc stroke doesn't extend past baseline */}
         <defs>
-          <clipPath id="dialClip">
+          <clipPath id={clipId}>
             <rect x={0} y={0} width={DIAL_VIEWBOX_WIDTH} height={DIAL_CENTER_Y} />
           </clipPath>
         </defs>
 
-        <g clipPath="url(#dialClip)">
+        <g clipPath={`url(#${clipId})`}>
         {/* Background scoring zones (faint, decorative) */}
         <ScoringZones />
 
@@ -70,7 +75,7 @@ export default function Dial({
         <DarkOverlay visible={!revealed} />
 
         {/* Decorative gradient arc */}
-        <DialArc />
+        <DialArc gradientId={gradientId} />
 
         {/* Needle + draggable handle */}
         <Needle
@@ -93,10 +98,10 @@ export default function Dial({
 
       {/* Spectrum labels */}
       <div className="flex justify-between w-full px-6 mt-2">
-        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-left leading-tight">
+        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-left leading-tight break-words">
           {spectrumLeft}
         </span>
-        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-right leading-tight">
+        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-right leading-tight break-words">
           {spectrumRight}
         </span>
       </div>

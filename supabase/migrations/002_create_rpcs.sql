@@ -102,7 +102,23 @@ CREATE OR REPLACE FUNCTION set_team(
   p_session_token TEXT
 )
 RETURNS VOID AS $$
+DECLARE
+  v_game_status TEXT;
 BEGIN
+  -- Verify game is still in lobby
+  SELECT g.status INTO v_game_status
+  FROM players p
+  JOIN games g ON g.id = p.game_id
+  WHERE p.id = p_player_id AND p.session_token = p_session_token;
+
+  IF v_game_status IS NULL THEN
+    RAISE EXCEPTION 'Player not found or invalid session';
+  END IF;
+
+  IF v_game_status != 'lobby' THEN
+    RAISE EXCEPTION 'Cannot change teams while game is in progress';
+  END IF;
+
   UPDATE players
   SET team = p_team
   WHERE id = p_player_id AND session_token = p_session_token;
@@ -185,9 +201,11 @@ CREATE OR REPLACE FUNCTION init_round(
 RETURNS VOID AS $$
 DECLARE
   v_game_id UUID;
+  v_is_host BOOLEAN;
+  v_updated INTEGER;
 BEGIN
-  -- Verify caller is in the game
-  SELECT r.game_id INTO v_game_id
+  -- Verify caller is the host
+  SELECT r.game_id, p.is_host INTO v_game_id, v_is_host
   FROM rounds r
   JOIN players p ON p.game_id = r.game_id
   WHERE r.id = p_round_id AND p.session_token = p_session_token;
@@ -196,11 +214,21 @@ BEGIN
     RAISE EXCEPTION 'Round not found or invalid session';
   END IF;
 
+  IF NOT v_is_host THEN
+    RAISE EXCEPTION 'Only the host can initialize a round';
+  END IF;
+
+  -- Only update if spectrum is still empty (prevent overwriting mid-round)
   UPDATE rounds
   SET spectrum_left = p_spectrum_left,
       spectrum_right = p_spectrum_right,
       target_angle = p_target_angle
-  WHERE id = p_round_id;
+  WHERE id = p_round_id AND spectrum_left = '';
+
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated = 0 THEN
+    RAISE EXCEPTION 'Round already initialized';
+  END IF;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -352,6 +380,8 @@ CREATE OR REPLACE FUNCTION advance_round(
 RETURNS JSONB AS $$
 DECLARE
   v_game RECORD;
+  v_caller_id UUID;
+  v_current_phase TEXT;
   v_next_round INTEGER;
   v_next_team INTEGER;
   v_team_players UUID[];
@@ -360,6 +390,26 @@ DECLARE
   v_clue_giver_id UUID;
   v_round_id UUID;
 BEGIN
+  -- Verify caller belongs to this game
+  SELECT id INTO v_caller_id
+  FROM players
+  WHERE game_id = p_game_id AND session_token = p_session_token;
+
+  IF v_caller_id IS NULL THEN
+    RAISE EXCEPTION 'Player not found or invalid session';
+  END IF;
+
+  -- Verify the current round is in reveal phase
+  SELECT r.phase INTO v_current_phase
+  FROM rounds r
+  WHERE r.game_id = p_game_id
+  ORDER BY r.round_number DESC
+  LIMIT 1;
+
+  IF v_current_phase IS NULL OR v_current_phase != 'reveal' THEN
+    RAISE EXCEPTION 'Can only advance from reveal phase';
+  END IF;
+
   SELECT * INTO v_game FROM games WHERE id = p_game_id;
   v_next_round := v_game.current_round + 1;
 

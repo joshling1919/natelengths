@@ -23,7 +23,7 @@ export default function ClueGiverView() {
   }
 
   return (
-    <div className="flex flex-col items-center min-h-[100dvh] px-6 py-8 gap-4">
+    <div className="flex flex-col items-center min-h-[100svh] overflow-y-auto px-6 py-8 gap-4">
       <p className="text-text-secondary text-sm uppercase tracking-wider">
         You're the clue giver
       </p>

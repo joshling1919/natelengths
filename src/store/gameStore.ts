@@ -93,6 +93,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       currentRound: null,
       readyPlayerIds: [],
       needleAngle: 90,
+      isDragging: false,
+      onlinePlayerIds: new Set(),
     })
   },
 

@@ -8,13 +8,17 @@ const ARC_COLORS = [
   { offset: 1, color: '#E85D3A' },
 ]
 
-export default function DialArc() {
+interface DialArcProps {
+  gradientId: string
+}
+
+export default function DialArc({ gradientId }: DialArcProps) {
   const arcThickness = 30
 
   return (
     <g>
       <defs>
-        <linearGradient id="arcGradient" x1="0%" y1="50%" x2="100%" y2="50%">
+        <linearGradient id={gradientId} x1="0%" y1="50%" x2="100%" y2="50%">
           {ARC_COLORS.map(({ offset, color }) => (
             <stop key={offset} offset={`${offset * 100}%`} stopColor={color} />
           ))}
@@ -25,7 +29,7 @@ export default function DialArc() {
       <path
         d={describeArc(180, 0, DIAL_RADIUS)}
         fill="none"
-        stroke="url(#arcGradient)"
+        stroke={`url(#${gradientId})`}
         strokeWidth={arcThickness}
         strokeLinecap="butt"
       />

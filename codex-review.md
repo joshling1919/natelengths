@@ -89,3 +89,153 @@
 4. **Operational observability is not included**
 - Why this is a problem: During party usage, diagnosing stuck phases/reconnect bugs is hard without minimal telemetry.
 - Concrete fix: Add lightweight event logging for phase transitions, RPC failures, reconnect counts, and channel subscribe status (console in dev, optional persisted logs in prod).
+
+# Visual QA Round 1 Review
+
+Scope reviewed: all files under `src/`, both SQL migration files under `supabase/migrations/`, and visual references `planning/Snip20260319_18.png` through `_22.png` plus `planning/visual-qa-audit.md`.
+
+Validation run:
+- `npm run lint` (pass)
+- `npm run build` (pass)
+
+## CORRECTNESS
+
+1. **Hidden target data is still exposed to every client during guessing.**
+Evidence: `src/components/screens/GameScreen.tsx:46`, `src/components/screens/GameScreen.tsx:123`, `src/lib/types.ts:36`, `src/components/phases/GuessPhase.tsx:73`, `src/components/phases/OpposingGuessPhase.tsx:35`. `target_angle` is fetched and stored for all players, then passed into dial props even when unrevealed.
+Concrete fix: move secret round fields (`target_angle`) into a server-only table/view with strict RLS; expose reveal-safe public round state to non-clue players only after phase transition to reveal.
+
+2. **`advance_round` has no actor authorization or phase guard.**
+Evidence: `supabase/migrations/002_create_rpcs.sql:348-403` does not validate `p_session_token` at all and does not require current phase `reveal`.
+Concrete fix: require host session validation and current-phase validation inside a transaction (`SELECT ... FOR UPDATE`) before advancing.
+
+3. **`init_round` can be called by any player and can overwrite target/spectrum mid-round.**
+Evidence: `supabase/migrations/002_create_rpcs.sql:178-205` only checks caller belongs to game.
+Concrete fix: restrict to host (or trusted server role), require new round in `clue` with empty fields, and guard with `WHERE id = ... AND spectrum_left = '' AND target_angle = 0`.
+
+4. **Round transition RPCs are race-prone and non-transactional.**
+Evidence: `start_game`, `lock_guess`, `submit_opposing_guess`, `advance_round` perform multi-step reads/writes without row locking (`supabase/migrations/002_create_rpcs.sql:117-175`, `235-264`, `267-345`, `348-403`).
+Concrete fix: wrap each transition in a single transaction with `FOR UPDATE` on game/round rows and explicit phase/idempotency checks.
+
+5. **Game invariants are not enforced at schema level.**
+Evidence: no unique `(game_id, round_number)` and no angle range checks in `supabase/migrations/001_create_tables.sql:27-44`.
+Concrete fix: add constraints: `UNIQUE (game_id, round_number)`, `CHECK (target_angle BETWEEN 0 AND 180)`, `CHECK (guess_angle IS NULL OR guess_angle BETWEEN 0 AND 180)`, and non-negative score checks.
+
+6. **Dial needle geometry is not faithful to reference and harms reveal clarity.**
+Evidence: `src/components/dial/Needle.tsx:10-46` renders the large draggable circle on the outer arc and only a tiny center dot (`r=6`). Reference screens show a large central red knob with a pointer arm.
+Concrete fix: move the primary knob to dial center, render a pointer arm toward angle, keep a small tip marker at the arc endpoint.
+
+7. **Final score gauge geometry is materially different from reference behavior.**
+Evidence: `src/components/ui/ScoreGauge.tsx:188-215` animates a red dot moving on the arc (with score text inside), while reference shows a central pivot knob + radial pointer over zone wedges.
+Concrete fix: redesign `ScoreGauge` to use a center pivot circle with a rotating indicator arm and segment labeling closer to screenshot proportions.
+
+8. **Mobile interaction can become blocked by non-scrollable root + fixed bottom UI.**
+Evidence: `src/index.css:38` forces global `overflow: hidden`; phase screens use `min-h-[100dvh]` (`src/components/phases/*.tsx`), while emoji bar is `position: fixed` (`src/components/screens/GameScreen.tsx:233-235`).
+Concrete fix: allow vertical scroll for screen containers (`overflow-y-auto`) and reserve bottom padding equal to emoji bar height; keep only dial surface non-scrollable.
+
+9. **Clue entry can be inaccessible on iPhone keyboard open.**
+Evidence: clue giver screen uses `autoFocus` input inside fixed-height layout (`src/components/phases/ClueGiverView.tsx:26-54`) with global overflow hidden.
+Concrete fix: switch to `min-h-[100svh]` + `overflow-y-auto`, add keyboard-safe bottom padding, and avoid global overflow lock.
+
+10. **Dial broadcast packets lack round/phase sequencing, enabling stale-angle application.**
+Evidence: `src/hooks/useDialChannel.ts:70` sends only `{ angle, player_id }`, receiver blindly accepts (`:27-31`).
+Concrete fix: include `game_id`, `round_id`, `phase`, `seq`, `sent_at`; discard packets not matching current round/phase or older sequence.
+
+11. **`ready_players` realtime listener is unfiltered and can react to unrelated games.**
+Evidence: `src/components/screens/GameScreen.tsx:145-147` subscribes to all `ready_players` changes globally.
+Concrete fix: scope subscription to current round/game (e.g., filter by `round_id`) or denormalize `game_id` into `ready_players` and filter server-side.
+
+12. **Pointer edge-case handling in dial drag is incomplete.**
+Evidence: `src/hooks/useDial.ts:19` captures pointer on event target only, never releases capture explicitly; `pointToAngle` below-center clamp hard-snaps center-bottom touches to angle `0` (`src/components/dial/dialGeometry.ts:24-27`).
+Concrete fix: capture/release on `currentTarget`, store active pointerId, release on up/cancel, and clamp below-center by nearest previous angle or nearest side with `dx` epsilon handling.
+
+## PRACTICAL RISK
+
+1. **No RLS/policy setup is present for production Supabase tables/realtime.**
+Evidence: `supabase/migrations/001_create_tables.sql` and `002_create_rpcs.sql` define schema/RPCs but no `ENABLE ROW LEVEL SECURITY` or policies.
+Concrete fix: enable RLS for all gameplay tables and write explicit membership/role policies; require RPCs to enforce actor + game membership.
+
+2. **`set_team` allows team switching at any time.**
+Evidence: `supabase/migrations/002_create_rpcs.sql:99-114` has no game status check.
+Concrete fix: block team changes once game is `in_progress` unless implementing explicit late-join rules.
+
+3. **`start_game` can create duplicate round-1 records under concurrent host calls.**
+Evidence: `supabase/migrations/002_create_rpcs.sql:154-168` has no guard `WHERE status = 'lobby'` and no unique round constraint.
+Concrete fix: atomic status transition with guard and unique `(game_id, round_number)` constraint.
+
+4. **Deck/random target generation is client-host authoritative.**
+Evidence: `src/components/screens/GameScreen.tsx:73-85` chooses spectrum + target on host client via `Math.random()`.
+Concrete fix: generate deck order and target angle server-side in RPC (deterministic seed stored in DB).
+
+5. **Auto-lock can race with consensus and lock a stale local needle angle.**
+Evidence: in `GuessPhase`, all active guessers can trigger `lock_guess` when all ready (`src/components/phases/GuessPhase.tsx:29-40`), but each may have different local lerped angle.
+Concrete fix: designate a single locker (host/first ready) or store authoritative team needle in DB/broadcast with monotonic seq and lock from that canonical value.
+
+6. **Action RPC errors are mostly ignored in UI.**
+Evidence: `ClueGiverView`, `OpposingGuessPhase`, `RevealPhase`, `Lobby` call RPCs without error handling (`src/components/phases/ClueGiverView.tsx:14-23`, `OpposingGuessPhase.tsx:14-22`, `RevealPhase.tsx:13-19`, `src/components/lobby/Lobby.tsx:13-28`).
+Concrete fix: check `{ error }` for each call, surface user-visible failure states, and roll back optimistic flags (`submitted`, `submitting`).
+
+7. **Phase timeout constants are defined but unused.**
+Evidence: `src/lib/constants.ts:19-24` (`PHASE_TIMEOUTS`) has no consumers.
+Concrete fix: implement server-enforced phase deadlines and client countdown based on server timestamps.
+
+8. **Session clearing leaves some ephemeral state dirty.**
+Evidence: `src/store/gameStore.ts:84-97` does not reset `isDragging` or `onlinePlayerIds`.
+Concrete fix: include full ephemeral reset in `clearSession`.
+
+9. **Shared SVG IDs can collide when multiple dials/gauges are mounted.**
+Evidence: fixed IDs `dialClip` and `arcGradient` in `src/components/dial/Dial.tsx:57`, `src/components/dial/DialArc.tsx:17`.
+Concrete fix: generate unique IDs per component instance (`useId`) and reference them locally.
+
+10. **Lobby does not scale to larger player counts without clipping.**
+Evidence: `src/components/lobby/Lobby.tsx:36-86` uses fixed two-column cards inside non-scroll root; card content has no internal scroll.
+Concrete fix: make lobby body scrollable and add max-height + internal scroll for team rosters.
+
+11. **`advance_round` can fail when next team has no players.**
+Evidence: `supabase/migrations/002_create_rpcs.sql:376-385` assumes `v_team_players` is non-null for modulo/indexing.
+Concrete fix: validate team roster before rotation and either prevent transition or auto-handle forfeits.
+
+12. **Realtime fetch model is chatty and vulnerable to stale async overwrites.**
+Evidence: each DB event triggers full-table refetches (`src/components/screens/GameScreen.tsx:112-154`).
+Concrete fix: apply payload deltas where possible, or serialize refetches with abort/cancel logic and version checks.
+
+## NICE-TO-HAVE
+
+1. **Home hero is still stylistically far from screenshot composition.**
+Evidence: `src/components/screens/HomeScreen.tsx:13-44` draws simple semicircle bands, but reference uses layered head silhouettes with deeper shape language.
+Concrete fix: replace with custom SVG silhouette layers (non-copied but compositionally similar) and texture blend.
+
+2. **Guess/reveal dial still reads smaller than reference in vertical dominance.**
+Evidence: phase layouts place dial within generic stacked flow (`src/components/phases/GuessPhase.tsx:61-80`, `RevealPhase.tsx:25-42`).
+Concrete fix: allocate dial a larger dedicated area (`flex-1`, reduced top spacing, larger viewbox rendering footprint).
+
+3. **Missing teammate position markers around dial in guess phase.**
+Evidence: no component or render path for teammate guess indicators in `GuessPhase`/`Dial`.
+Concrete fix: render small emoji markers at last-known teammate angles (excluding clue giver) with subtle fade/stack handling.
+
+4. **Spectrum label resilience could be improved for long strings.**
+Evidence: labels use `max-w-[45%]` with no explicit `break-words` in `src/components/dial/Dial.tsx:95-100`.
+Concrete fix: add `break-words`/`text-pretty` and ensure bottom padding so multi-line labels never collide with CTA/footer.
+
+5. **No reduced-motion accommodation for high-motion effects.**
+Evidence: global animations in `src/styles/animations.css` and repeated emoji motion have no `prefers-reduced-motion` handling.
+Concrete fix: add a reduced-motion media query to disable/shorten non-essential animation.
+
+6. **Screen-to-screen phase swaps are hard cuts.**
+Evidence: phase rendering in `src/components/screens/GameScreen.tsx:206-226` swaps components instantly.
+Concrete fix: wrap phase view in a keyed transition container (150-250ms fade/slide).
+
+7. **Final score wording/button behavior is not true "play again".**
+Evidence: `FinalScore` buttons both clear session and route home (`src/components/phases/FinalScore.tsx:19-28`).
+Concrete fix: implement a real `restart_game` RPC (same room/players) for `Play Again`; keep `Back to Lobby` as room return.
+
+8. **Dead/unused state and demo logic should be cleaned before ship.**
+Evidence: `onlinePlayerIds` / `isDragging` store fields unused (`src/store/gameStore.ts:19-33`), `revealed` state in walkthrough only affects button text (`src/components/screens/DevWalkthrough.tsx:49`, `257-261`).
+Concrete fix: remove unused fields or wire them to real features; simplify dev-only artifacts.
+
+9. **Visual hierarchy in lobby remains light compared to game screens.**
+Evidence: team rows are text-only with minimal weight (`src/components/lobby/Lobby.tsx:46-75`).
+Concrete fix: use player chips/cards with stronger contrast and larger emoji sizing.
+
+10. **Animation timing consistency can be standardized.**
+Evidence: repeated inline animation strings across components (`RevealPhase`, `FinalScore`, `DevWalkthrough`).
+Concrete fix: centralize motion tokens (`--duration-fast`, `--duration-med`, `--ease-pop`) and reuse via utility classes.

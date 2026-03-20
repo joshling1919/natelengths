@@ -32,10 +32,19 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body, #root {
+html, body {
   height: 100%;
   width: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1e1e36 0%, #141425 100%);
+  color: var(--color-text-primary);
+  font-family: system-ui, -apple-system, "SF Pro", sans-serif;
+}
+
+#root {
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
   background: radial-gradient(ellipse at 50% 40%, #1e1e36 0%, #141425 100%);
   color: var(--color-text-primary);
   font-family: system-ui, -apple-system, "SF Pro", sans-serif;
