@@ -8,7 +8,7 @@ interface FloatingEmojiProps {
 export default function FloatingEmoji({ emoji, x, duration, onDone }: FloatingEmojiProps) {
   return (
     <span
-      className="fixed pointer-events-none text-4xl z-50"
+      className="fixed pointer-events-none text-2xl z-50"
       style={{
         left: `${x}%`,
         bottom: '15%',

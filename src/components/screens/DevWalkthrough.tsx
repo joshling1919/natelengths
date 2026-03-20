@@ -67,22 +67,22 @@ export default function DevWalkthrough() {
         setTimeout(() => {
           const emoji = REACTION_EMOJIS[Math.floor(Math.random() * REACTION_EMOJIS.length)]
           sendEmoji(emoji)
-        }, i * 70)
+        }, i * 120)
       )
     }
     return () => timers.forEach(clearTimeout)
   }, [phase, sendEmoji])
 
-  // Emoji burst on final phase (larger burst)
+  // Emoji burst on final phase
   useEffect(() => {
     if (phase !== 'final') return
     const timers: ReturnType<typeof setTimeout>[] = []
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 8; i++) {
       timers.push(
         setTimeout(() => {
           const emoji = REACTION_EMOJIS[Math.floor(Math.random() * REACTION_EMOJIS.length)]
           sendEmoji(emoji)
-        }, i * 75)
+        }, i * 150)
       )
     }
     return () => timers.forEach(clearTimeout)
@@ -214,19 +214,19 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'lobby' && (
-          <div className="h-full w-full flex flex-col px-5 pt-3 pb-4">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-8 pb-8">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-sm uppercase tracking-wider mb-1">Room Code</p>
               <p className="text-5xl font-bold tracking-[0.3em]">NATE</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 w-full mt-3">
+            <div className="grid grid-cols-2 gap-4 w-full mt-8 shrink-0">
               {[1, 2].map((team) => (
-                <div key={team} className="flex flex-col gap-2 min-h-0">
+                <div key={team} className="flex flex-col gap-2">
                   <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team {team}</h3>
-                  <div className="flex flex-col gap-2 min-h-[220px] bg-bg-surface rounded-2xl p-3">
+                  <div className="flex flex-col gap-3 bg-bg-surface rounded-2xl p-5">
                     {PLAYER_NAMES.filter((p) => p.team === team).map((p, i) => (
-                      <div key={i} className="flex items-center gap-2">
+                      <div key={i} className="flex items-center gap-3">
                         <span className="text-2xl">{p.emoji}</span>
                         <span className="text-lg font-semibold">{p.name}</span>
                       </div>
@@ -241,7 +241,7 @@ export default function DevWalkthrough() {
                 startNewRound()
                 goToPhase('clue')
               }}
-              className="w-full max-w-xs self-center shrink-0 py-4 mt-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider active:scale-95 transition-transform"
+              className="w-full shrink-0 py-4 mt-auto rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider active:scale-95 transition-transform"
             >
               Start Game
             </button>
@@ -249,7 +249,7 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'clue' && (
-          <div className="h-full w-full flex flex-col px-5 pt-2 pb-3 gap-2">
+          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4 gap-2">
             <p className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0">
               {clueGiver?.emoji} {clueGiver?.name}&apos;s turn to give a clue
             </p>
@@ -293,7 +293,7 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'guess' && (
-          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-xs uppercase tracking-wider">
                 {clueGiver?.name}&apos;s clue
@@ -339,7 +339,7 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'opposing' && (
-          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+          <div className="h-full w-full flex flex-col px-6 pt-3 pb-4">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-sm uppercase tracking-wider">Clue</p>
               <p className="text-5xl font-black uppercase leading-none mt-1">{submittedClue}</p>
@@ -380,14 +380,14 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'reveal' && (
-          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4">
             <div className="text-center shrink-0">
               <p className="text-text-secondary text-xs uppercase tracking-wider">
                 Clue: <span className="text-text-primary font-bold">{submittedClue}</span>
               </p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-start">
+            <div className="shrink-0 w-full">
               <Dial
                 className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}

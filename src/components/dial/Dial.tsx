@@ -99,19 +99,13 @@ export default function Dial({
       </svg>
 
       {/* Spectrum labels */}
-      <div className="flex justify-between items-start w-full px-5 mt-2">
-        <div className="w-[43%] text-left">
-          <span className="block text-white/85 text-xl leading-none">&#8592;</span>
-          <span className="text-text-primary/85 text-[15px] font-semibold leading-tight break-words">
-            {spectrumLeft}
-          </span>
-        </div>
-        <div className="w-[43%] text-right">
-          <span className="block text-white/85 text-xl leading-none">&#8594;</span>
-          <span className="text-text-primary/85 text-[15px] font-semibold leading-tight break-words">
-            {spectrumRight}
-          </span>
-        </div>
+      <div className="flex justify-between w-full px-4 mt-1.5 gap-4">
+        <span className="text-text-secondary text-[11px] font-medium leading-snug flex-1 text-left">
+          {spectrumLeft}
+        </span>
+        <span className="text-text-secondary text-[11px] font-medium leading-snug flex-1 text-right">
+          {spectrumRight}
+        </span>
       </div>
     </div>
   )
