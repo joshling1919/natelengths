@@ -44,11 +44,17 @@ export default function RevealPhase() {
       <div className="text-center">
         <p
           className="text-4xl font-bold"
-          style={{ color: scoreColors[currentRound.active_team_score] }}
+          style={{
+            color: scoreColors[currentRound.active_team_score],
+            animation: 'scorePopIn 0.5s ease-out 0.8s both',
+          }}
         >
           {scoreLabels[currentRound.active_team_score]}
         </p>
-        <p className="text-2xl font-bold mt-1">
+        <p
+          className="text-2xl font-bold mt-1"
+          style={{ animation: 'scorePopIn 0.5s ease-out 1.0s both' }}
+        >
           +{currentRound.active_team_score} points
         </p>
         {currentRound.opposing_team_bonus > 0 && (

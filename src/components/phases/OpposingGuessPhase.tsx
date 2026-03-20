@@ -24,8 +24,8 @@ export default function OpposingGuessPhase() {
   return (
     <div className="flex flex-col items-center min-h-[100dvh] px-6 py-8 gap-4">
       <div className="text-center">
-        <p className="text-text-secondary text-xs uppercase tracking-wider">
-          Clue: <span className="text-text-primary font-bold">{currentRound.clue}</span>
+        <p className="text-text-secondary text-sm uppercase tracking-wider">
+          Clue: <span className="text-text-primary font-bold text-4xl block mt-1">{currentRound.clue}</span>
         </p>
       </div>
 

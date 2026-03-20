@@ -64,7 +64,7 @@ export default function GuessPhase() {
         <p className="text-text-secondary text-xs uppercase tracking-wider">
           {players.find((p) => p.id === currentRound.clue_giver_id)?.display_name}'s clue
         </p>
-        <p className="text-3xl font-bold uppercase mt-1">{currentRound.clue}</p>
+        <p className="text-5xl font-bold uppercase mt-1">{currentRound.clue}</p>
       </div>
 
       {/* Dial */}

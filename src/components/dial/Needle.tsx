@@ -29,10 +29,10 @@ export default function Needle({ angle, draggable, onPointerDown }: NeedleProps)
         r={HANDLE_RADIUS}
         fill="#E63946"
         stroke="#FF6B6B"
-        strokeWidth={2}
+        strokeWidth={3}
         style={{
           cursor: draggable ? 'grab' : 'default',
-          filter: 'drop-shadow(0 0 8px rgba(230, 57, 70, 0.5))',
+          filter: 'drop-shadow(0 0 12px rgba(230, 57, 70, 0.7)) drop-shadow(0 0 4px rgba(255, 107, 107, 0.5))',
         }}
         onPointerDown={draggable ? onPointerDown : undefined}
       />

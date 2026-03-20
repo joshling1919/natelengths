@@ -9,7 +9,7 @@ const ARC_COLORS = [
 ]
 
 export default function DialArc() {
-  const arcThickness = 22
+  const arcThickness = 30
 
   return (
     <g>
@@ -21,23 +21,13 @@ export default function DialArc() {
         </linearGradient>
       </defs>
 
-      {/* Outer arc band */}
+      {/* Arc band */}
       <path
         d={describeArc(180, 0, DIAL_RADIUS)}
         fill="none"
         stroke="url(#arcGradient)"
         strokeWidth={arcThickness}
-        strokeLinecap="round"
-      />
-
-      {/* Inner arc band (slightly thinner, slightly darker) */}
-      <path
-        d={describeArc(180, 0, DIAL_RADIUS - arcThickness)}
-        fill="none"
-        stroke="url(#arcGradient)"
-        strokeWidth={arcThickness * 0.6}
-        strokeLinecap="round"
-        opacity={0.3}
+        strokeLinecap="butt"
       />
     </g>
   )

@@ -1,4 +1,4 @@
-import { DIAL_VIEWBOX_WIDTH, DIAL_VIEWBOX_HEIGHT, DIAL_CENTER_X, DIAL_CENTER_Y } from './dialGeometry'
+import { DIAL_VIEWBOX_WIDTH, DIAL_VIEWBOX_HEIGHT, DIAL_CENTER_X, DIAL_CENTER_Y, DIAL_RADIUS } from './dialGeometry'
 import { useDial } from '../../hooks/useDial'
 import DialArc from './DialArc'
 import ScoringZones from './ScoringZones'
@@ -45,7 +45,6 @@ export default function Dial({
         preserveAspectRatio="xMidYMax meet"
         style={{
           touchAction: 'none',
-          maxWidth: '500px',
           userSelect: 'none',
           WebkitUserSelect: 'none',
         }}
@@ -74,9 +73,9 @@ export default function Dial({
 
         {/* Center baseline */}
         <line
-          x1={DIAL_CENTER_X - 180}
+          x1={DIAL_CENTER_X - DIAL_RADIUS}
           y1={DIAL_CENTER_Y}
-          x2={DIAL_CENTER_X + 180}
+          x2={DIAL_CENTER_X + DIAL_RADIUS}
           y2={DIAL_CENTER_Y}
           stroke="#2d2d4a"
           strokeWidth={2}
@@ -84,7 +83,7 @@ export default function Dial({
       </svg>
 
       {/* Spectrum labels */}
-      <div className="flex justify-between w-full px-4 mt-2" style={{ maxWidth: '500px' }}>
+      <div className="flex justify-between w-full px-4 mt-2">
         <span className="text-text-secondary text-sm font-medium max-w-[40%] text-left">
           {spectrumLeft}
         </span>

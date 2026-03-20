@@ -8,8 +8,8 @@ export const DIAL_VIEWBOX_WIDTH = 400
 export const DIAL_VIEWBOX_HEIGHT = 220
 export const DIAL_CENTER_X = 200
 export const DIAL_CENTER_Y = 200
-export const DIAL_RADIUS = 170
-export const HANDLE_RADIUS = 16
+export const DIAL_RADIUS = 180
+export const HANDLE_RADIUS = 22
 
 /**
  * Convert a touch/mouse position (in SVG viewBox coordinates) to an angle

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Righteous&display=swap');
 @import "tailwindcss";
 @import "./styles/animations.css";
 
@@ -35,9 +36,37 @@ html, body, #root {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background-color: var(--color-bg-primary);
+  background: radial-gradient(ellipse at 50% 40%, #1e1e36 0%, #141425 100%);
   color: var(--color-text-primary);
   font-family: system-ui, -apple-system, "SF Pro", sans-serif;
+}
+
+/* Starry speckle texture overlay */
+#root::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.12) 50%, transparent 50%),
+    radial-gradient(1px 1px at 25% 35%, rgba(255,255,255,0.10) 50%, transparent 50%),
+    radial-gradient(1px 1px at 40% 8%, rgba(255,255,255,0.08) 50%, transparent 50%),
+    radial-gradient(1px 1px at 55% 45%, rgba(255,255,255,0.10) 50%, transparent 50%),
+    radial-gradient(1px 1px at 70% 20%, rgba(255,255,255,0.12) 50%, transparent 50%),
+    radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,0.08) 50%, transparent 50%),
+    radial-gradient(1px 1px at 15% 70%, rgba(255,255,255,0.10) 50%, transparent 50%),
+    radial-gradient(1px 1px at 35% 85%, rgba(255,255,255,0.12) 50%, transparent 50%),
+    radial-gradient(1px 1px at 60% 75%, rgba(255,255,255,0.08) 50%, transparent 50%),
+    radial-gradient(1px 1px at 80% 90%, rgba(255,255,255,0.10) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 5% 50%, rgba(255,255,255,0.06) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 20% 60%, rgba(255,255,255,0.06) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 45% 25%, rgba(255,255,255,0.06) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 65% 55%, rgba(255,255,255,0.06) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 90% 35%, rgba(255,255,255,0.06) 50%, transparent 50%),
+    radial-gradient(0.5px 0.5px at 50% 95%, rgba(255,255,255,0.06) 50%, transparent 50%);
+  background-size: 200px 200px;
+  opacity: 0.5;
 }
 
 body {
