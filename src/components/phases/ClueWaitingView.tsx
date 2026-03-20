@@ -7,7 +7,7 @@ export default function ClueWaitingView() {
   const clueGiver = players.find((p) => p.id === currentRound?.clue_giver_id)
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[100dvh] px-6 gap-6">
+    <div className="h-full w-full flex flex-col items-center justify-center px-6 gap-6">
       <div className="text-6xl animate-pulse">🤔</div>
       <p className="text-text-secondary text-lg text-center">
         <span className="text-text-primary font-bold">{clueGiver?.display_name}</span>

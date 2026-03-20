@@ -28,34 +28,30 @@ export default function FinalScore() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[100dvh] px-6 gap-4">
-      {/* Header */}
+    <div className="h-full w-full flex flex-col px-5 pt-3 pb-2">
       <p
-        className="text-text-secondary text-sm uppercase tracking-wider"
+        className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0"
         style={{ animation: 'fadeSlideUp 0.5s ease-out both' }}
       >
         Final Score
       </p>
 
-      {/* Total points */}
       <p
-        className="text-3xl font-bold"
+        className="text-5xl font-bold text-center mt-1 shrink-0"
         style={{ animation: 'fadeSlideUp 0.5s ease-out 0.15s both' }}
       >
         {winningScore} points
       </p>
 
-      {/* Score Gauge */}
       <div
-        className="w-full"
+        className="flex-1 min-h-0 flex items-center"
         style={{ animation: 'fadeSlideUp 0.6s ease-out 0.3s both' }}
       >
         <ScoreGauge score={winningScore} maxScore={maxPossible} />
       </div>
 
-      {/* Winner declaration + trophy */}
       <div
-        className="text-center"
+        className="text-center shrink-0"
         style={{ animation: 'scorePopIn 0.6s ease-out 0.8s both' }}
       >
         <div className="flex items-center justify-center gap-3">
@@ -77,9 +73,8 @@ export default function FinalScore() {
         </div>
       </div>
 
-      {/* Team scores side by side */}
       <div
-        className="flex gap-12 text-center"
+        className="flex gap-12 text-center justify-center shrink-0"
         style={{ animation: 'fadeSlideUp 0.5s ease-out 1.0s both' }}
       >
         <div className={team1Wins && !tie ? '' : 'opacity-60'}>
@@ -114,20 +109,19 @@ export default function FinalScore() {
         </div>
       </div>
 
-      {/* Action buttons */}
       <div
-        className="flex flex-col gap-3 w-full max-w-xs mt-2"
+        className="flex flex-col gap-3 w-full max-w-xs mt-2 mx-auto shrink-0"
         style={{ animation: 'fadeSlideUp 0.5s ease-out 1.2s both' }}
       >
         <button
           onClick={handlePlayAgain}
-          className="w-full py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider transition-all"
+          className="w-full py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide transition-all"
         >
           Play Again
         </button>
         <button
           onClick={handleBackToLobby}
-          className="w-full py-3 rounded-3xl bg-transparent text-text-secondary font-bold text-sm uppercase tracking-wider transition-all"
+          className="w-full py-3 rounded-3xl bg-transparent text-accent font-black text-2xl uppercase tracking-wide transition-all"
           style={{ border: '1px solid rgba(255,255,255,0.15)' }}
         >
           Back to Lobby

@@ -1,4 +1,5 @@
 import { useEffect, useCallback } from 'react'
+import type { ReactNode } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useGameStore } from '../../store/gameStore'
 import { supabase } from '../../lib/supabase'
@@ -180,16 +181,20 @@ export default function GameScreen() {
     return <Lobby />
   }
 
-  if (game.status === 'finished') {
-    return (
-      <>
-        <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
-        <FinalScore />
-        <div className="fixed bottom-4 left-0 right-0 z-40">
+  const renderShell = (content: ReactNode, showEmojiBar: boolean) => (
+    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col">
+      <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
+      <div className="flex-1 min-h-0 overflow-hidden">{content}</div>
+      {showEmojiBar && (
+        <div className="shrink-0 h-[var(--emoji-bar-h)] pb-2 pt-0.5 z-40">
           <EmojiBar onSend={sendEmoji} />
         </div>
-      </>
-    )
+      )}
+    </div>
+  )
+
+  if (game.status === 'finished') {
+    return renderShell(<FinalScore />, true)
   }
 
   // Game in progress - render based on current phase
@@ -203,7 +208,7 @@ export default function GameScreen() {
 
   const showEmojiBar = currentRound.phase !== 'clue'
 
-  let phaseView: React.ReactNode
+  let phaseView: ReactNode
   switch (currentRound.phase) {
     case 'clue':
       phaseView = isMyTurnToClue ? <ClueGiverView /> : <ClueWaitingView />
@@ -219,21 +224,11 @@ export default function GameScreen() {
       break
     default:
       phaseView = (
-        <div className="flex items-center justify-center min-h-[100dvh]">
+        <div className="h-full w-full flex items-center justify-center">
           <div className="text-text-secondary">Unknown phase: {currentRound.phase}</div>
         </div>
       )
   }
 
-  return (
-    <>
-      <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
-      {phaseView}
-      {showEmojiBar && (
-        <div className="fixed bottom-4 left-0 right-0 z-40">
-          <EmojiBar onSend={sendEmoji} />
-        </div>
-      )}
-    </>
-  )
+  return renderShell(phaseView, showEmojiBar)
 }

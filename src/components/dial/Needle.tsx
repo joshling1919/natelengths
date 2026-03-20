@@ -18,7 +18,7 @@ export default function Needle({ angle, draggable, onPointerDown }: NeedleProps)
         x2={handlePos.x}
         y2={handlePos.y}
         stroke="#E63946"
-        strokeWidth={3}
+        strokeWidth={4}
         strokeLinecap="round"
       />
 
@@ -28,8 +28,8 @@ export default function Needle({ angle, draggable, onPointerDown }: NeedleProps)
         cy={handlePos.y}
         r={HANDLE_RADIUS}
         fill="#E63946"
-        stroke="#FF6B6B"
-        strokeWidth={3}
+        stroke="#FFE1E4"
+        strokeWidth={4}
         style={{
           cursor: draggable ? 'grab' : 'default',
           filter: 'drop-shadow(0 0 12px rgba(230, 57, 70, 0.7)) drop-shadow(0 0 4px rgba(255, 107, 107, 0.5))',

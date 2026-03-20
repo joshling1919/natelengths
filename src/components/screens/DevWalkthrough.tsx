@@ -1,82 +1,143 @@
-import { useState } from 'react'
-import type { Game, Player, Round } from '../../lib/types'
+import { useState, useEffect, useCallback } from 'react'
+import type { Spectrum } from '../../lib/types'
+import { SPECTRUMS } from '../../lib/spectrums'
+import { calculateScore, isOpposingGuessCorrect } from '../../lib/scoring'
+import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX } from '../../lib/constants'
 import Dial from '../dial/Dial'
 import EmojiOverlay from '../emoji/EmojiOverlay'
 import EmojiBar from '../emoji/EmojiBar'
 import ScoreGauge from '../ui/ScoreGauge'
 import { useFloatingEmojis } from '../../hooks/useFloatingEmojis'
 
-const MOCK_PLAYERS: Player[] = [
-  { id: '1', game_id: 'g1', display_name: 'Josh', emoji: '😎', team: 1, is_host: true, session_token: 't1', joined_at: '' },
-  { id: '2', game_id: 'g1', display_name: 'Nathan', emoji: '🤠', team: 1, is_host: false, session_token: 't2', joined_at: '' },
-  { id: '3', game_id: 'g1', display_name: 'Mike', emoji: '👻', team: 2, is_host: false, session_token: 't3', joined_at: '' },
-  { id: '4', game_id: 'g1', display_name: 'Dave', emoji: '🦊', team: 2, is_host: false, session_token: 't4', joined_at: '' },
+const PLAYER_NAMES = [
+  { name: 'Josh', emoji: '😎', team: 1 as const },
+  { name: 'Nathan', emoji: '🤠', team: 1 as const },
+  { name: 'Mike', emoji: '👻', team: 2 as const },
+  { name: 'Dave', emoji: '🦊', team: 2 as const },
+  { name: 'Alex', emoji: '🐙', team: 1 as const },
+  { name: 'Chris', emoji: '🎃', team: 2 as const },
 ]
 
-const MOCK_GAME: Game = {
-  id: 'g1', room_code: 'NATE', status: 'in_progress',
-  current_round: 3, total_rounds: 10,
-  team_1_score: 7, team_2_score: 5,
-  active_team: 1, created_at: '', updated_at: '',
+type Phase = 'home' | 'lobby' | 'clue' | 'guess' | 'opposing' | 'reveal' | 'final'
+
+function randomTarget() {
+  return Math.floor(Math.random() * (TARGET_ANGLE_MAX - TARGET_ANGLE_MIN) + TARGET_ANGLE_MIN)
 }
 
-const MOCK_ROUND: Round = {
-  id: 'r1', game_id: 'g1', round_number: 3,
-  spectrum_left: 'Would do it sober', spectrum_right: 'Only doing that drunk',
-  target_angle: 120, clue_giver_id: '1', clue: 'KARAOKE',
-  phase: 'guess', guess_angle: null, opposing_guess: null,
-  active_team_score: 0, opposing_team_bonus: 0, active_team: 1, created_at: '',
-}
-
-type Screen = 'home' | 'lobby' | 'clue-giver' | 'clue-waiting' | 'guess' | 'opposing' | 'reveal' | 'final'
-
-const SCREENS: Screen[] = ['home', 'lobby', 'clue-giver', 'clue-waiting', 'guess', 'opposing', 'reveal', 'final']
-
-const SCREEN_LABELS: Record<Screen, string> = {
-  'home': 'Home',
-  'lobby': 'Lobby',
-  'clue-giver': 'Clue Giver',
-  'clue-waiting': 'Waiting for Clue',
-  'guess': 'Guess Phase',
-  'opposing': 'Opposing Guess',
-  'reveal': 'Reveal',
-  'final': 'Final Score',
+function randomSpectrum(): Spectrum {
+  return SPECTRUMS[Math.floor(Math.random() * SPECTRUMS.length)]
 }
 
 export default function DevWalkthrough() {
-  const [screenIdx, setScreenIdx] = useState(0)
+  const [phase, setPhase] = useState<Phase>('home')
   const [needleAngle, setNeedleAngle] = useState(90)
+  const [targetAngle, setTargetAngle] = useState(() => randomTarget())
+  const [spectrum, setSpectrum] = useState<Spectrum>(() => randomSpectrum())
+  const [clue, setClue] = useState('')
+  const [submittedClue, setSubmittedClue] = useState('')
+  const [isReady, setIsReady] = useState(false)
   const [revealed, setRevealed] = useState(false)
+  const [opposingChoice, setOpposingChoice] = useState<'left' | 'right' | null>(null)
+  const [team1Score, setTeam1Score] = useState(0)
+  const [team2Score, setTeam2Score] = useState(0)
+  const [roundNum, setRoundNum] = useState(1)
+  const [activeTeam, setActiveTeam] = useState<1 | 2>(1)
+  const [roundScore, setRoundScore] = useState(0)
+  const [opposingBonus, setOpposingBonus] = useState(0)
   const { emojis, removeEmoji, sendEmoji } = useFloatingEmojis(undefined, null)
 
-  const screen = SCREENS[screenIdx]
-  const prev = () => setScreenIdx((i) => Math.max(0, i - 1))
-  const next = () => setScreenIdx((i) => Math.min(SCREENS.length - 1, i + 1))
+  const clueGiver = PLAYER_NAMES.find((p) => p.team === activeTeam)
+  const showEmojiBar = ['guess', 'opposing', 'reveal', 'final'].includes(phase)
+
+  useEffect(() => {
+    if (phase === 'reveal') {
+      const timer = setTimeout(() => setRevealed(true), 120)
+      return () => clearTimeout(timer)
+    }
+    const resetTimer = setTimeout(() => setRevealed(false), 0)
+    return () => clearTimeout(resetTimer)
+  }, [phase])
+
+  const startNewRound = useCallback(() => {
+    setNeedleAngle(90)
+    setClue('')
+    setSubmittedClue('')
+    setIsReady(false)
+    setOpposingChoice(null)
+    setRoundScore(0)
+    setOpposingBonus(0)
+    setTargetAngle(randomTarget())
+    setSpectrum(randomSpectrum())
+  }, [])
+
+  const goToPhase = (p: Phase) => setPhase(p)
+
+  const handleSubmitClue = () => {
+    if (!clue.trim()) return
+    setSubmittedClue(clue.trim().toUpperCase())
+    setPhase('guess')
+  }
+
+  const handleReady = () => {
+    setIsReady(true)
+    setTimeout(() => setPhase('opposing'), 800)
+  }
+
+  const handleOpposingGuess = (direction: 'left' | 'right') => {
+    setOpposingChoice(direction)
+    const score = calculateScore(targetAngle, needleAngle)
+    const bonus = isOpposingGuessCorrect(targetAngle, needleAngle, direction) ? 1 : 0
+    setRoundScore(score)
+    setOpposingBonus(bonus)
+    if (activeTeam === 1) {
+      setTeam1Score((s) => s + score)
+      setTeam2Score((s) => s + bonus)
+    } else {
+      setTeam2Score((s) => s + score)
+      setTeam1Score((s) => s + bonus)
+    }
+    setPhase('reveal')
+  }
+
+  const handleNextRound = () => {
+    const next = roundNum + 1
+    if (next > 10) {
+      setPhase('final')
+      return
+    }
+    setRoundNum(next)
+    setActiveTeam((t) => (t === 1 ? 2 : 1))
+    startNewRound()
+    setPhase('clue')
+  }
+
+  const handlePlayAgain = () => {
+    setTeam1Score(0)
+    setTeam2Score(0)
+    setRoundNum(1)
+    setActiveTeam(1)
+    startNewRound()
+    setPhase('home')
+  }
 
   const scoreLabels = ['NOPE', 'Near', 'Good', 'Close!', 'BULLSEYE!']
   const scoreColors = ['#E63946', '#C0392B', '#E8532F', '#FF8C00', '#FFD700']
-  const mockScore = 3
 
   return (
-    <div className="flex flex-col min-h-[100dvh]">
-      {/* Tab bar */}
-      <div className="flex items-center justify-between px-3 py-2 bg-bg-surface border-b border-bg-elevated shrink-0 z-50">
-        <button onClick={prev} disabled={screenIdx === 0} className="text-accent text-sm font-bold disabled:opacity-20 px-2 py-1">&larr; Prev</button>
-        <span className="text-text-primary text-xs font-bold uppercase tracking-wider">
-          {screenIdx + 1}/{SCREENS.length}: {SCREEN_LABELS[screen]}
+    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col">
+      <div className="shrink-0 h-[var(--phase-header-h)] flex items-center justify-center px-3 bg-bg-surface/50">
+        <span className="text-text-secondary text-[10px] uppercase tracking-widest">
+          {phase === 'home' ? '' : `Round ${roundNum}/10 • Team ${activeTeam}'s turn`}
         </span>
-        <button onClick={next} disabled={screenIdx === SCREENS.length - 1} className="text-accent text-sm font-bold disabled:opacity-20 px-2 py-1">Next &rarr;</button>
       </div>
 
       <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
 
-      {/* Screen content */}
-      <div className="flex-1 overflow-auto">
-        {screen === 'home' && (
-          <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-44px)] px-6 gap-2">
-            {/* Concentric semicircle hero graphic */}
+      <main className="flex-1 min-h-0 overflow-hidden">
+        {phase === 'home' && (
+          <div className="h-full w-full flex flex-col items-center justify-center px-6 pt-4 pb-6 gap-2">
             <div className="relative flex items-center justify-center" style={{ width: 320, height: 200 }}>
-              <svg viewBox="0 0 320 200" width={320} height={200} style={{ position: 'absolute', top: 0, left: 0 }}>
+              <svg viewBox="0 0 320 200" width={320} height={200} className="absolute top-0 left-0">
                 {[
                   { radius: 150, color: '#00BCD4' },
                   { radius: 125, color: '#2A9D8F' },
@@ -93,259 +154,303 @@ export default function DevWalkthrough() {
                     opacity={0.85}
                   />
                 ))}
-                <circle cx={160} cy={180} r={20} fill="#C0392B" opacity={0.6} />
               </svg>
             </div>
-            <h1 className="text-5xl font-bold tracking-tight mt-[-20px]" style={{ fontFamily: "'Righteous', cursive" }}>NATELENGTHS</h1>
-            <p className="text-text-secondary text-sm mb-4">Nathan&#39;s Bachelor Party Edition</p>
+            <h1 className="text-5xl font-bold tracking-tight mt-[-20px]" style={{ fontFamily: "'Righteous', cursive" }}>
+              NATELENGTHS
+            </h1>
+            <p className="text-text-secondary text-sm mb-4">Nathan&apos;s Bachelor Party Edition</p>
             <div className="flex flex-col gap-3 w-full max-w-xs mt-4">
-              <button className="w-full py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10">Create Game</button>
-              <button className="w-full py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10">Join Game</button>
+              <button
+                onClick={() => goToPhase('lobby')}
+                className="w-full py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10 active:scale-95 transition-transform"
+              >
+                Play
+              </button>
             </div>
           </div>
         )}
 
-        {screen === 'lobby' && (
-          <div className="flex flex-col items-center min-h-[calc(100dvh-44px)] px-6 py-8 gap-6">
-            <div className="text-center">
+        {phase === 'lobby' && (
+          <div className="h-full w-full flex flex-col px-5 pt-3 pb-4">
+            <div className="text-center shrink-0">
               <p className="text-text-secondary text-sm uppercase tracking-wider mb-1">Room Code</p>
               <p className="text-5xl font-bold tracking-[0.3em]">NATE</p>
             </div>
-            <div className="grid grid-cols-2 gap-4 w-full max-w-sm flex-1">
-              <div className="flex flex-col gap-2">
-                <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team 1</h3>
-                <div className="flex flex-col gap-2 min-h-[120px] bg-bg-surface rounded-2xl p-3">
-                  {MOCK_PLAYERS.filter(p => p.team === 1).map(p => (
-                    <div key={p.id} className="flex items-center gap-2">
-                      <span className="text-xl">{p.emoji}</span>
-                      <span className="text-sm">{p.display_name}</span>
-                      {p.is_host && <span className="text-xs text-accent">HOST</span>}
-                    </div>
-                  ))}
+
+            <div className="grid grid-cols-2 gap-4 w-full flex-1 min-h-0 mt-4">
+              {[1, 2].map((team) => (
+                <div key={team} className="flex flex-col gap-2 min-h-0">
+                  <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team {team}</h3>
+                  <div className="flex flex-col gap-2 flex-1 min-h-0 bg-bg-surface rounded-2xl p-3">
+                    {PLAYER_NAMES.filter((p) => p.team === team).map((p, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="text-2xl">{p.emoji}</span>
+                        <span className="text-lg font-semibold">{p.name}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-col gap-2">
-                <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team 2</h3>
-                <div className="flex flex-col gap-2 min-h-[120px] bg-bg-surface rounded-2xl p-3">
-                  {MOCK_PLAYERS.filter(p => p.team === 2).map(p => (
-                    <div key={p.id} className="flex items-center gap-2">
-                      <span className="text-xl">{p.emoji}</span>
-                      <span className="text-sm">{p.display_name}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              ))}
             </div>
-            <button className="w-full max-w-xs py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider">Start Game</button>
-          </div>
-        )}
 
-        {screen === 'clue-giver' && (
-          <div className="flex flex-col items-center min-h-[calc(100dvh-44px)] px-6 py-8 gap-4">
-            <p className="text-text-secondary text-sm uppercase tracking-wider">You're the clue giver</p>
-            <p className="text-text-secondary text-xs">Give a clue that maps to the target zone</p>
-            <Dial
-              angle={90}
-              targetAngle={MOCK_ROUND.target_angle}
-              onAngleChange={() => {}}
-              draggable={false}
-              revealed={true}
-              spectrumLeft={MOCK_ROUND.spectrum_left}
-              spectrumRight={MOCK_ROUND.spectrum_right}
-            />
-            <input
-              type="text"
-              placeholder="Type your clue..."
-              defaultValue="KARAOKE"
-              className="w-full max-w-xs px-4 py-3 rounded-2xl bg-bg-elevated text-text-primary text-center text-xl font-bold placeholder:text-text-secondary/50 outline-none focus:ring-2 focus:ring-accent"
-            />
-            <button className="w-full max-w-xs py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider">Submit Clue</button>
-          </div>
-        )}
-
-        {screen === 'clue-waiting' && (
-          <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-44px)] px-6 gap-6">
-            <div className="text-6xl animate-pulse">🤔</div>
-            <p className="text-text-secondary text-lg text-center">
-              <span className="text-text-primary font-bold">Josh</span> is thinking of a clue...
-            </p>
-            <div className="flex gap-2">
-              <div className="w-2 h-2 rounded-full bg-accent animate-bounce" style={{ animationDelay: '0ms' }} />
-              <div className="w-2 h-2 rounded-full bg-accent animate-bounce" style={{ animationDelay: '150ms' }} />
-              <div className="w-2 h-2 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }} />
-            </div>
-          </div>
-        )}
-
-        {screen === 'guess' && (
-          <div className="flex flex-col items-center min-h-[calc(100dvh-44px)] px-6 py-8 gap-4">
-            <div className="text-center">
-              <p className="text-text-secondary text-xs uppercase tracking-wider">Josh's clue</p>
-              <p className="text-3xl font-bold uppercase mt-1">KARAOKE</p>
-            </div>
-            <Dial
-              angle={needleAngle}
-              targetAngle={MOCK_ROUND.target_angle}
-              onAngleChange={setNeedleAngle}
-              draggable={true}
-              revealed={false}
-              spectrumLeft={MOCK_ROUND.spectrum_left}
-              spectrumRight={MOCK_ROUND.spectrum_right}
-            />
-            <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-              <p className="text-text-secondary text-sm">Drag the needle, then lock in</p>
-              <div className="flex items-center gap-4 w-full">
-                <span className="text-text-secondary text-sm">1/2</span>
-                <button className="flex-1 py-3 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider">I'm Ready</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {screen === 'opposing' && (
-          <div className="flex flex-col items-center min-h-[calc(100dvh-44px)] px-6 py-8 gap-4">
-            <div className="text-center">
-              <p className="text-text-secondary text-xs uppercase tracking-wider">
-                Clue: <span className="text-text-primary font-bold">KARAOKE</span>
-              </p>
-            </div>
-            <Dial
-              angle={needleAngle}
-              targetAngle={MOCK_ROUND.target_angle}
-              onAngleChange={() => {}}
-              draggable={false}
-              revealed={false}
-              spectrumLeft={MOCK_ROUND.spectrum_left}
-              spectrumRight={MOCK_ROUND.spectrum_right}
-            />
-            <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-              <p className="text-text-secondary text-sm text-center">Is the target to the LEFT or RIGHT of their guess?</p>
-              <div className="flex gap-3 w-full">
-                <button className="flex-1 py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider">&larr; Left</button>
-                <button className="flex-1 py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider">Right &rarr;</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {screen === 'reveal' && (
-          <div className="flex flex-col items-center min-h-[calc(100dvh-44px)] px-6 py-8 gap-4">
-            <div className="text-center">
-              <p className="text-text-secondary text-xs uppercase tracking-wider">
-                Clue: <span className="text-text-primary font-bold">KARAOKE</span>
-              </p>
-            </div>
-            <Dial
-              angle={needleAngle}
-              targetAngle={MOCK_ROUND.target_angle}
-              onAngleChange={() => {}}
-              draggable={false}
-              revealed={true}
-              spectrumLeft={MOCK_ROUND.spectrum_left}
-              spectrumRight={MOCK_ROUND.spectrum_right}
-            />
-            <div className="text-center">
-              <p className="text-4xl font-bold" style={{ color: scoreColors[mockScore] }}>{scoreLabels[mockScore]}</p>
-              <p className="text-2xl font-bold mt-1">+{mockScore} points</p>
-              <p className="text-text-secondary text-sm mt-1">Opposing team gets +1 bonus (guessed left correctly)</p>
-            </div>
-            <div className="flex gap-8 text-center">
-              <div><p className="text-text-secondary text-xs uppercase">Team 1</p><p className="text-2xl font-bold">{MOCK_GAME.team_1_score}</p></div>
-              <div><p className="text-text-secondary text-xs uppercase">Team 2</p><p className="text-2xl font-bold">{MOCK_GAME.team_2_score}</p></div>
-            </div>
             <button
-              onClick={() => setRevealed(!revealed)}
-              className="w-full max-w-xs py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider"
+              onClick={() => {
+                startNewRound()
+                goToPhase('clue')
+              }}
+              className="w-full max-w-xs self-center shrink-0 py-4 mt-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider active:scale-95 transition-transform"
             >
-              {revealed ? 'Toggle: Hide Target' : 'Toggle: Show Target'}
+              Start Game
             </button>
           </div>
         )}
 
-        {screen === 'final' && (
-          <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-44px)] px-6 gap-4">
-            {/* Header */}
-            <p
-              className="text-text-secondary text-sm uppercase tracking-wider"
-              style={{ animation: 'fadeSlideUp 0.5s ease-out both' }}
-            >
-              Final Score
+        {phase === 'clue' && (
+          <div className="h-full w-full flex flex-col px-5 pt-2 pb-3 gap-2">
+            <p className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0">
+              {clueGiver?.emoji} {clueGiver?.name}&apos;s turn to give a clue
             </p>
 
-            {/* Total points */}
-            <p
-              className="text-3xl font-bold"
-              style={{ animation: 'fadeSlideUp 0.5s ease-out 0.15s both' }}
-            >
-              {MOCK_GAME.team_1_score} points
-            </p>
-
-            {/* Score Gauge */}
-            <div
-              className="w-full"
-              style={{ animation: 'fadeSlideUp 0.6s ease-out 0.3s both' }}
-            >
-              <ScoreGauge score={MOCK_GAME.team_1_score} maxScore={MOCK_GAME.total_rounds * 4} />
+            <div className="flex-1 min-h-0 flex items-center">
+              <Dial
+                className="w-full max-w-[390px] mx-auto"
+                angle={90}
+                targetAngle={targetAngle}
+                onAngleChange={() => {}}
+                draggable={false}
+                revealed={true}
+                spectrumLeft={spectrum.left}
+                spectrumRight={spectrum.right}
+              />
             </div>
 
-            {/* Winner + trophy */}
-            <div
-              className="text-center"
-              style={{ animation: 'scorePopIn 0.6s ease-out 0.8s both' }}
+            <p className="text-text-secondary text-xs text-center shrink-0">
+              The target is shown above. Give a clue that maps to that spot on the spectrum.
+            </p>
+
+            <input
+              type="text"
+              placeholder="Type your clue..."
+              value={clue}
+              onChange={(e) => setClue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSubmitClue()}
+              maxLength={50}
+              className="w-full max-w-xs mx-auto shrink-0 px-4 py-3 rounded-2xl bg-bg-elevated text-text-primary text-center text-xl font-bold placeholder:text-text-secondary/50 placeholder:font-normal placeholder:text-lg outline-none focus:ring-2 focus:ring-accent"
+              autoFocus
+            />
+
+            <button
+              onClick={handleSubmitClue}
+              disabled={!clue.trim()}
+              className="w-full max-w-xs mx-auto shrink-0 py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider disabled:opacity-30 active:scale-95 transition-all"
             >
-              <div className="flex items-center justify-center gap-3">
-                <span
-                  className="text-5xl"
-                  style={{ animation: 'scorePopIn 0.5s ease-out 1.0s both' }}
-                >
-                  {'\u{1F3C6}'}
+              Submit Clue
+            </button>
+          </div>
+        )}
+
+        {phase === 'guess' && (
+          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+            <div className="text-center shrink-0">
+              <p className="text-text-secondary text-xs uppercase tracking-wider">
+                {clueGiver?.name}&apos;s clue
+              </p>
+              <p className="text-[56px] font-black uppercase leading-none mt-1">{submittedClue}</p>
+            </div>
+
+            <div className="flex-1 min-h-0 flex items-center">
+              <Dial
+                className="w-full max-w-[390px] mx-auto"
+                angle={needleAngle}
+                targetAngle={targetAngle}
+                onAngleChange={setNeedleAngle}
+                draggable={!isReady}
+                revealed={false}
+                spectrumLeft={spectrum.left}
+                spectrumRight={spectrum.right}
+              />
+            </div>
+
+            <div className="shrink-0 flex flex-col items-center gap-2 w-full max-w-xs mx-auto">
+              <p className="text-text-secondary text-sm text-center">
+                {isReady ? "You're ready! Waiting for consensus..." : 'Drag the needle, then lock in'}
+              </p>
+              <div className="w-full flex items-center gap-3">
+                <span className="min-w-14 text-center px-3 py-2 rounded-full border border-white/30 text-white/90 text-lg font-bold">
+                  {isReady ? '2/2' : '1/2'}
                 </span>
-                <p className="text-2xl font-bold">Team 1 wins!</p>
-              </div>
-            </div>
-
-            {/* Team scores */}
-            <div
-              className="flex gap-12 text-center"
-              style={{ animation: 'fadeSlideUp 0.5s ease-out 1.0s both' }}
-            >
-              <div>
-                <p className="text-text-secondary text-xs uppercase tracking-wider">Team 1</p>
-                <p
-                  className="text-4xl font-bold"
-                  style={{ textShadow: '0 0 20px rgba(0, 188, 212, 0.5), 0 0 40px rgba(0, 188, 212, 0.2)' }}
+                <button
+                  onClick={handleReady}
+                  disabled={isReady}
+                  className={`flex-1 py-3 rounded-3xl font-black text-2xl uppercase tracking-wide active:scale-95 transition-all ${
+                    isReady
+                      ? 'bg-bg-elevated text-text-secondary'
+                      : 'bg-accent text-bg-primary'
+                  }`}
                 >
-                  {MOCK_GAME.team_1_score}
-                </p>
-              </div>
-              <div className="opacity-60">
-                <p className="text-text-secondary text-xs uppercase tracking-wider">Team 2</p>
-                <p className="text-4xl font-bold">{MOCK_GAME.team_2_score}</p>
+                  {isReady ? 'Locked In' : "I'm Ready"}
+                </button>
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Action buttons */}
-            <div
-              className="flex flex-col gap-3 w-full max-w-xs mt-2"
-              style={{ animation: 'fadeSlideUp 0.5s ease-out 1.2s both' }}
-            >
-              <button className="w-full py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider">
-                Play Again
+        {phase === 'opposing' && (
+          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+            <div className="text-center shrink-0">
+              <p className="text-text-secondary text-sm uppercase tracking-wider">Clue</p>
+              <p className="text-5xl font-black uppercase leading-none mt-1">{submittedClue}</p>
+            </div>
+
+            <div className="flex-1 min-h-0 flex items-center">
+              <Dial
+                className="w-full max-w-[390px] mx-auto"
+                angle={needleAngle}
+                targetAngle={targetAngle}
+                onAngleChange={() => {}}
+                draggable={false}
+                revealed={false}
+                spectrumLeft={spectrum.left}
+                spectrumRight={spectrum.right}
+              />
+            </div>
+
+            <p className="text-text-secondary text-sm text-center shrink-0">
+              Team {activeTeam === 1 ? 2 : 1}: Is the target to the LEFT or RIGHT of their guess?
+            </p>
+
+            <div className="shrink-0 flex gap-3 w-full max-w-xs mx-auto mt-2">
+              <button
+                onClick={() => handleOpposingGuess('left')}
+                className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
+              >
+                &#8592; Left
               </button>
               <button
-                className="w-full py-3 rounded-3xl bg-transparent text-text-secondary font-bold text-sm uppercase tracking-wider"
-                style={{ border: '1px solid rgba(255,255,255,0.15)' }}
+                onClick={() => handleOpposingGuess('right')}
+                className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
               >
-                Back to Lobby
+                Right &#8594;
               </button>
             </div>
           </div>
         )}
-      </div>
 
-      {/* Emoji bar on relevant screens */}
-      {['guess', 'opposing', 'reveal', 'final'].includes(screen) && (
-        <div className="shrink-0 pb-4 z-40">
+        {phase === 'reveal' && (
+          <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+            <div className="text-center shrink-0">
+              <p className="text-text-secondary text-xs uppercase tracking-wider">
+                Clue: <span className="text-text-primary font-bold">{submittedClue}</span>
+              </p>
+            </div>
+
+            <div className="flex-1 min-h-0 flex items-center">
+              <Dial
+                className="w-full max-w-[390px] mx-auto"
+                angle={needleAngle}
+                targetAngle={targetAngle}
+                onAngleChange={() => {}}
+                draggable={false}
+                revealed={revealed}
+                spectrumLeft={spectrum.left}
+                spectrumRight={spectrum.right}
+              />
+            </div>
+
+            <div className="text-center shrink-0">
+              <p
+                className="text-5xl font-black"
+                style={{
+                  color: scoreColors[roundScore],
+                  animation: 'scorePopIn 0.5s ease-out 0.8s both',
+                }}
+              >
+                {scoreLabels[roundScore]}
+              </p>
+              <p
+                className="text-4xl font-bold mt-1"
+                style={{ animation: 'scorePopIn 0.5s ease-out 1.0s both' }}
+              >
+                +{roundScore} points
+              </p>
+              {opposingBonus > 0 && (
+                <p className="text-text-secondary text-sm mt-1">
+                  Team {activeTeam === 1 ? 2 : 1} gets +1 bonus (guessed {opposingChoice} correctly)
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-8 text-center justify-center mt-1 shrink-0">
+              <div>
+                <p className="text-text-secondary text-xs uppercase">Team 1</p>
+                <p className="text-3xl font-bold">{team1Score}</p>
+              </div>
+              <div>
+                <p className="text-text-secondary text-xs uppercase">Team 2</p>
+                <p className="text-3xl font-bold">{team2Score}</p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleNextRound}
+              className="w-full max-w-xs mt-2 mx-auto shrink-0 py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide active:scale-95 transition-transform"
+            >
+              {roundNum >= 10 ? 'Final Score' : 'Next Round'}
+            </button>
+          </div>
+        )}
+
+        {phase === 'final' && (
+          <div className="h-full w-full flex flex-col px-5 pt-3 pb-2">
+            <p
+              className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0"
+              style={{ animation: 'fadeSlideUp 0.5s ease-out both' }}
+            >
+              Final Score
+            </p>
+            <p
+              className="text-5xl font-bold text-center mt-1 shrink-0"
+              style={{ animation: 'fadeSlideUp 0.5s ease-out 0.15s both' }}
+            >
+              {Math.max(team1Score, team2Score)} points
+            </p>
+
+            <div className="flex-1 min-h-0 flex items-center" style={{ animation: 'fadeSlideUp 0.6s ease-out 0.3s both' }}>
+              <ScoreGauge score={Math.max(team1Score, team2Score)} maxScore={40} />
+            </div>
+
+            <div className="flex gap-12 text-center justify-center shrink-0" style={{ animation: 'fadeSlideUp 0.5s ease-out 1.0s both' }}>
+              <div className={team1Score >= team2Score ? '' : 'opacity-60'}>
+                <p className="text-text-secondary text-xs uppercase tracking-wider">Team 1</p>
+                <p className="text-4xl font-bold">{team1Score}</p>
+              </div>
+              <div className={team2Score >= team1Score ? '' : 'opacity-60'}>
+                <p className="text-text-secondary text-xs uppercase tracking-wider">Team 2</p>
+                <p className="text-4xl font-bold">{team2Score}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 w-full max-w-xs mx-auto mt-2 shrink-0" style={{ animation: 'fadeSlideUp 0.5s ease-out 1.2s both' }}>
+              <button
+                onClick={handlePlayAgain}
+                className="w-full py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide active:scale-95 transition-transform"
+              >
+                Play Again
+              </button>
+              <button
+                onClick={() => goToPhase('lobby')}
+                className="w-full py-3 rounded-3xl bg-transparent text-accent font-black text-2xl uppercase tracking-wide border border-white/15 active:scale-95 transition-transform"
+              >
+                Back To Lobby
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {showEmojiBar && (
+        <div className="shrink-0 h-[var(--emoji-bar-h)] pb-2 pt-0.5 z-40">
           <EmojiBar onSend={sendEmoji} />
         </div>
       )}

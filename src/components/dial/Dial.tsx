@@ -17,6 +17,7 @@ interface DialProps {
   revealed: boolean
   spectrumLeft: string
   spectrumRight: string
+  className?: string
 }
 
 export default function Dial({
@@ -29,6 +30,7 @@ export default function Dial({
   revealed,
   spectrumLeft,
   spectrumRight,
+  className,
 }: DialProps) {
   const instanceId = useId()
   const clipId = `dialClip-${instanceId}`
@@ -42,11 +44,11 @@ export default function Dial({
   })
 
   return (
-    <div className="w-full flex flex-col items-center">
+    <div className={`w-full flex flex-col items-center ${className ?? ''}`.trim()}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${DIAL_VIEWBOX_WIDTH} ${DIAL_VIEWBOX_HEIGHT}`}
-        width="100%"
+        className="w-full h-auto max-h-full"
         preserveAspectRatio="xMidYMax meet"
         style={{
           touchAction: 'none',
@@ -97,13 +99,19 @@ export default function Dial({
       </svg>
 
       {/* Spectrum labels */}
-      <div className="flex justify-between w-full px-6 mt-2">
-        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-left leading-tight break-words">
-          {spectrumLeft}
-        </span>
-        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-right leading-tight break-words">
-          {spectrumRight}
-        </span>
+      <div className="flex justify-between items-start w-full px-3 mt-1.5">
+        <div className="max-w-[45%] text-left">
+          <span className="block text-white/85 text-xl leading-none">&#8592;</span>
+          <span className="text-text-primary/85 text-[17px] font-semibold leading-tight break-words">
+            {spectrumLeft}
+          </span>
+        </div>
+        <div className="max-w-[45%] text-right">
+          <span className="block text-white/85 text-xl leading-none">&#8594;</span>
+          <span className="text-text-primary/85 text-[17px] font-semibold leading-tight break-words">
+            {spectrumRight}
+          </span>
+        </div>
       </div>
     </div>
   )

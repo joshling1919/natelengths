@@ -28,7 +28,7 @@ export default function TargetWedge({ targetAngle, revealed }: TargetWedgeProps)
         return (
           <path
             key={zone.name}
-            d={describeWedge(startAngle, endAngle, 0, DIAL_RADIUS - 15)}
+            d={describeWedge(startAngle, endAngle, 0, DIAL_RADIUS - 14)}
             fill={zone.color}
             opacity={zone.opacity}
             style={{

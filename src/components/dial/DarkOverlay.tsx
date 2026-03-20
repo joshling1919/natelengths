@@ -8,9 +8,9 @@ export default function DarkOverlay({ visible }: DarkOverlayProps) {
   return (
     <path
       d={describeSemicircle(DIAL_RADIUS - 15)}
-      fill="#252545"
+      fill="#30305A"
       style={{
-        opacity: visible ? 1 : 0,
+        opacity: visible ? 0.88 : 0,
         transition: 'opacity 0.6s ease-out',
         pointerEvents: 'none',
       }}

@@ -6,16 +6,18 @@ interface EmojiBarProps {
 
 export default function EmojiBar({ onSend }: EmojiBarProps) {
   return (
-    <div className="flex gap-1 justify-center flex-wrap px-2">
-      {REACTION_EMOJIS.map((emoji) => (
-        <button
-          key={emoji}
-          onClick={() => onSend(emoji)}
-          className="text-2xl p-1.5 rounded-lg active:scale-125 transition-transform"
-        >
-          {emoji}
-        </button>
-      ))}
+    <div className="w-full max-w-md mx-auto px-2">
+      <div className="flex items-center justify-center gap-0.5 flex-nowrap overflow-x-auto pb-1">
+        {REACTION_EMOJIS.map((emoji) => (
+          <button
+            key={emoji}
+            onClick={() => onSend(emoji)}
+            className="text-xl p-1 rounded-lg active:scale-125 transition-transform"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

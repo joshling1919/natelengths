@@ -15,10 +15,10 @@ const ZONE_COLORS = [
 
 export default function ScoringZones() {
   const innerRadius = 0
-  const outerRadius = DIAL_RADIUS - 15
+  const outerRadius = DIAL_RADIUS - 14
 
   return (
-    <g opacity={0.35}>
+    <g opacity={0.46}>
       {ZONE_COLORS.map((zone, i) => (
         <path
           key={i}

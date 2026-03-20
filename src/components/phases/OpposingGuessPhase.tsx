@@ -22,39 +22,42 @@ export default function OpposingGuessPhase() {
   }
 
   return (
-    <div className="flex flex-col items-center min-h-[100dvh] px-6 py-8 gap-4">
-      <div className="text-center">
+    <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+      <div className="text-center shrink-0">
         <p className="text-text-secondary text-sm uppercase tracking-wider">
-          Clue: <span className="text-text-primary font-bold text-4xl block mt-1">{currentRound.clue}</span>
+          Clue:
         </p>
+        <span className="text-text-primary font-black text-5xl uppercase leading-none block mt-1">{currentRound.clue}</span>
       </div>
 
-      {/* Dial with locked-in needle, not draggable */}
-      <Dial
-        angle={currentRound.guess_angle ?? 90}
-        targetAngle={currentRound.target_angle}
-        onAngleChange={() => {}}
-        draggable={false}
-        revealed={false}
-        spectrumLeft={currentRound.spectrum_left}
-        spectrumRight={currentRound.spectrum_right}
-      />
+      <div className="flex-1 min-h-0 flex items-center">
+        <Dial
+          className="w-full max-w-[390px] mx-auto"
+          angle={currentRound.guess_angle ?? 90}
+          targetAngle={currentRound.target_angle}
+          onAngleChange={() => {}}
+          draggable={false}
+          revealed={false}
+          spectrumLeft={currentRound.spectrum_left}
+          spectrumRight={currentRound.spectrum_right}
+        />
+      </div>
 
       {isOpposing && !submitted && (
-        <div className="flex flex-col items-center gap-3 w-full max-w-xs">
+        <div className="shrink-0 flex flex-col items-center gap-3 w-full max-w-xs mx-auto">
           <p className="text-text-secondary text-sm text-center">
             Is the target to the LEFT or RIGHT of their guess?
           </p>
           <div className="flex gap-3 w-full">
             <button
               onClick={() => handleGuess('left')}
-              className="flex-1 py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider hover:brightness-125 transition-all"
+              className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider border border-white/10 hover:brightness-125 transition-all"
             >
               &larr; Left
             </button>
             <button
               onClick={() => handleGuess('right')}
-              className="flex-1 py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider hover:brightness-125 transition-all"
+              className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider border border-white/10 hover:brightness-125 transition-all"
             >
               Right &rarr;
             </button>
@@ -63,11 +66,11 @@ export default function OpposingGuessPhase() {
       )}
 
       {isOpposing && submitted && (
-        <p className="text-text-secondary text-sm">Waiting for reveal...</p>
+        <p className="text-text-secondary text-sm shrink-0 text-center">Waiting for reveal...</p>
       )}
 
       {!isOpposing && (
-        <p className="text-text-secondary text-sm text-center">
+        <p className="text-text-secondary text-sm text-center shrink-0">
           The other team is guessing left or right...
         </p>
       )}

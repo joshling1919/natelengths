@@ -58,43 +58,43 @@ export default function GuessPhase() {
   }
 
   return (
-    <div className="flex flex-col items-center min-h-[100dvh] px-6 py-8 gap-4">
-      {/* Clue display */}
-      <div className="text-center">
+    <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
+      <div className="text-center shrink-0">
         <p className="text-text-secondary text-xs uppercase tracking-wider">
           {players.find((p) => p.id === currentRound.clue_giver_id)?.display_name}'s clue
         </p>
-        <p className="text-5xl font-bold uppercase mt-1">{currentRound.clue}</p>
+        <p className="text-[56px] font-black uppercase leading-none mt-1">{currentRound.clue}</p>
       </div>
 
-      {/* Dial */}
-      <Dial
-        angle={needleAngle}
-        targetAngle={currentRound.target_angle}
-        onAngleChange={handleAngleChange}
-        draggable={canDrag}
-        revealed={false}
-        spectrumLeft={currentRound.spectrum_left}
-        spectrumRight={currentRound.spectrum_right}
-      />
+      <div className="flex-1 min-h-0 flex items-center">
+        <Dial
+          className="w-full max-w-[390px] mx-auto"
+          angle={needleAngle}
+          targetAngle={currentRound.target_angle}
+          onAngleChange={handleAngleChange}
+          draggable={canDrag}
+          revealed={false}
+          spectrumLeft={currentRound.spectrum_left}
+          spectrumRight={currentRound.spectrum_right}
+        />
+      </div>
 
-      {/* Status / Ready */}
       {canDrag && (
-        <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-          <p className="text-text-secondary text-sm">
+        <div className="shrink-0 flex flex-col items-center gap-2 w-full max-w-xs mx-auto">
+          <p className="text-text-secondary text-sm text-center">
             {isReady
               ? "You're ready! Waiting for consensus..."
               : 'Drag the needle, then lock in'}
           </p>
 
-          <div className="flex items-center gap-4 w-full">
-            <span className="text-text-secondary text-sm">
+          <div className="flex items-center gap-3 w-full">
+            <span className="min-w-14 text-center px-3 py-2 rounded-full border border-white/30 text-white/90 text-lg font-bold">
               {readyCount}/{totalGuessers}
             </span>
             <button
               onClick={handleReady}
               disabled={isReady}
-              className={`flex-1 py-3 rounded-3xl font-bold text-lg uppercase tracking-wider transition-all ${
+              className={`flex-1 py-3 rounded-3xl font-black text-2xl uppercase tracking-wide transition-all ${
                 isReady
                   ? 'bg-bg-elevated text-text-secondary'
                   : 'bg-accent text-bg-primary'
@@ -106,16 +106,14 @@ export default function GuessPhase() {
         </div>
       )}
 
-      {/* Non-active team sees the dial but can't interact */}
       {!isActive && (
-        <p className="text-text-secondary text-sm text-center">
+        <p className="text-text-secondary text-sm text-center shrink-0">
           Watching the other team guess...
         </p>
       )}
 
-      {/* Clue giver sees dial but can't drag */}
       {isClueGiver && (
-        <p className="text-text-secondary text-sm text-center">
+        <p className="text-text-secondary text-sm text-center shrink-0">
           Your team is guessing...
         </p>
       )}

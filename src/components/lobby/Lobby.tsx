@@ -33,13 +33,13 @@ export default function Lobby() {
     team2Players.length >= 1
 
   return (
-    <div className="flex flex-col items-center min-h-[100dvh] px-6 py-8 gap-6">
+    <div className="h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col items-center px-6 py-5 gap-4">
       <div className="text-center">
         <p className="text-text-secondary text-sm uppercase tracking-wider mb-1">Room Code</p>
         <p className="text-5xl font-bold tracking-[0.3em]">{roomCode}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 w-full max-w-sm flex-1">
+      <div className="grid grid-cols-2 gap-4 w-full max-w-sm flex-1 min-h-0">
         {/* Team 1 */}
         <div className="flex flex-col gap-2">
           <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team 1</h3>
@@ -87,7 +87,7 @@ export default function Lobby() {
 
       {/* Unassigned players */}
       {unassigned.length > 0 && (
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm shrink-0">
           <p className="text-text-secondary text-xs uppercase tracking-wider mb-2 text-center">Waiting to pick a team</p>
           <div className="flex flex-wrap gap-2 justify-center">
             {unassigned.map((p) => (
@@ -102,7 +102,7 @@ export default function Lobby() {
         <button
           onClick={handleStart}
           disabled={!canStart}
-          className="w-full max-w-xs py-4 rounded-3xl bg-accent text-bg-primary font-bold text-lg uppercase tracking-wider disabled:opacity-30 transition-all"
+          className="w-full max-w-xs py-3 rounded-3xl bg-accent text-bg-primary font-black text-2xl uppercase tracking-wide disabled:opacity-30 transition-all shrink-0"
         >
           Start Game
         </button>
