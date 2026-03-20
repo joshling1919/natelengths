@@ -2,10 +2,10 @@ export const ROOM_CODE_LENGTH = 4
 export const ROOM_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ' // no O, I, L
 
 export const SCORING_BANDS = [
-  { name: 'bullseye', points: 4, threshold: 0.05 },
-  { name: 'close', points: 3, threshold: 0.15 },
-  { name: 'good', points: 2, threshold: 0.25 },
-  { name: 'near', points: 1, threshold: 0.35 },
+  { name: 'bullseye', points: 4, threshold: 0.02 },
+  { name: 'close', points: 3, threshold: 0.05 },
+  { name: 'good', points: 2, threshold: 0.08 },
+  { name: 'near', points: 1, threshold: 0.12 },
 ] as const
 
 export const TARGET_ANGLE_MIN = 15

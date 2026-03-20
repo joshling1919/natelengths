@@ -324,12 +324,12 @@ BEGIN
     RAISE EXCEPTION 'Only the opposing team can guess left/right';
   END IF;
 
-  -- Calculate active team score
+  -- Calculate active team score (thresholds must match client SCORING_BANDS)
   v_distance := abs(v_target_angle - v_guess_angle) / 180.0;
-  IF v_distance <= 0.05 THEN v_active_score := 4;
-  ELSIF v_distance <= 0.15 THEN v_active_score := 3;
-  ELSIF v_distance <= 0.25 THEN v_active_score := 2;
-  ELSIF v_distance <= 0.35 THEN v_active_score := 1;
+  IF v_distance <= 0.02 THEN v_active_score := 4;
+  ELSIF v_distance <= 0.05 THEN v_active_score := 3;
+  ELSIF v_distance <= 0.08 THEN v_active_score := 2;
+  ELSIF v_distance <= 0.12 THEN v_active_score := 1;
   ELSE v_active_score := 0;
   END IF;
 

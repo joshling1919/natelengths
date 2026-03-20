@@ -154,7 +154,7 @@ export default function DevWalkthrough() {
   const scoreColors = ['#E63946', '#C0392B', '#E8532F', '#FF8C00', '#FFD700']
 
   return (
-    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col">
+    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col max-w-[430px] mx-auto w-full">
       {phase !== 'home' && (
         <div className="shrink-0 h-[var(--phase-header-h)] flex items-center justify-center px-3 bg-bg-surface/50">
           <span className="text-text-secondary text-[10px] uppercase tracking-widest">

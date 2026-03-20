@@ -6,11 +6,12 @@ interface TargetWedgeProps {
 }
 
 // Scoring zone widths (in degrees from target center, each side)
+// Must match SCORING_BANDS thresholds in constants.ts: threshold * 180 = halfWidth
 const ZONES = [
-  { name: 'near', halfWidth: 63, color: '#C0392B', opacity: 0.7 },     // 35% of 180
-  { name: 'good', halfWidth: 45, color: '#E8532F', opacity: 0.8 },     // 25% of 180
-  { name: 'close', halfWidth: 27, color: '#FF8C00', opacity: 0.9 },    // 15% of 180
-  { name: 'bullseye', halfWidth: 9, color: '#FFD700', opacity: 1 },    // 5% of 180
+  { name: 'near', halfWidth: 21.6, color: '#C0392B', opacity: 0.7 },     // 12% of 180
+  { name: 'good', halfWidth: 14.4, color: '#E8532F', opacity: 0.8 },     // 8% of 180
+  { name: 'close', halfWidth: 9, color: '#FF8C00', opacity: 0.9 },       // 5% of 180
+  { name: 'bullseye', halfWidth: 3.6, color: '#FFD700', opacity: 1 },    // 2% of 180
 ]
 
 export default function TargetWedge({ targetAngle, revealed }: TargetWedgeProps) {

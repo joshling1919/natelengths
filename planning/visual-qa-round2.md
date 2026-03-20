@@ -91,3 +91,81 @@ Pair mapping used:
 
 ## Overall Grade
 This currently reads as a competent dev walkthrough, not a polished mobile game. The functional flow is there, but visual hierarchy, spacing discipline, and dial fidelity are still materially behind the Wavelength reference.
+
+## Round 3 Re-Audit
+
+Viewport re-audited: `390x844` (@2x).
+
+### Round 2 Status Check (Fixed vs Still Broken)
+1. Home dead-zone spacing (`#1`) -> STILL BROKEN (top is better, bottom half is still visibly empty)
+2. Home hero identity (`#2`) -> STILL BROKEN
+3. Home title integration (`#3`) -> PARTIAL (improved overlap, still not integrated with character art)
+4. Lobby debug/empty composition (`#2.1`) -> STILL BROKEN
+5. Lobby CTA edge-cramp (`#2.2`) -> FIXED (no longer edge-cramped)
+6. Clue dial vertical balance (`#3.1`) -> FIXED
+7. Clue spectrum label wrapping/fit (`#3.2`) -> STILL BROKEN
+8. Clue input+submit oversized (`#3.3`) -> STILL BROKEN
+9. Guess center hub missing (`#4.1`) -> FIXED
+10. Guess teammate markers missing (`#4.2`) -> STILL BROKEN
+11. Guess clue sizing responsiveness (`#4.3`) -> FIXED
+12. Opposing dial hub/layout (`#5.1`) -> FIXED
+13. Opposing LEFT/RIGHT sizing (`#5.2`) -> FIXED
+14. Reveal celebration energy (`#6.1`) -> FIXED
+15. Reveal score/CTA sizing (`#6.2`) -> FIXED
+16. Final gauge label clipping (`#7.1`) -> STILL BROKEN (`YIKES` still clipped)
+17. Final emoji bar crowding (`#7.2`) -> FIXED
+18. Final auto emoji storm (`#7.3`) -> FIXED (but now over-obscures gauge readability)
+19. Cross-screen safe-area vars (`Cross-Screen #1`) -> FIXED
+20. Cross-screen dial top alignment/max width (`Cross-Screen #2`) -> FIXED
+
+### Remaining Issues (Round 3)
+1. WHAT'S STILL WRONG: Home still reads like a generic rainbow splash, not Wavelength identity; the lower half is mostly dead space and the CTAs sit too high.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/screens/DevWalkthrough.tsx:170` -> split home into top content + bottom CTA blocks (or use `justify-between` on the container) so CTAs live in the lower third.
+   - `src/components/screens/DevWalkthrough.tsx:175-193` -> replace rainbow-only SVG with layered profile silhouette paths; increase art footprint to roughly `356x252` and move arc baseline down (`y=206`) so title sits on art.
+   - `src/components/screens/DevWalkthrough.tsx:195` -> increase overlap (`mt-[-48px]`) so title is integrated with hero artwork, not floating below it.
+   PRIORITY: HIGH
+
+2. WHAT'S STILL WRONG: Lobby still looks like a debug roster with oversized empty team panels and a giant unused lower viewport.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/screens/DevWalkthrough.tsx:227` -> reduce roster card floor from `min-h-[220px]` to `min-h-[168px]`.
+   - `src/components/screens/DevWalkthrough.tsx:244` -> change CTA spacing from `mt-4` to `mt-auto` so button anchors lower and uses the screen height intentionally.
+   PRIORITY: HIGH
+
+3. WHAT'S STILL WRONG: Spectrum endpoint labels are still awkward and clipped/truncated on long phrases (especially right side), hurting readability.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/dial/Dial.tsx:102` -> change `px-5` to `px-4`.
+   - `src/components/dial/Dial.tsx:103` and `src/components/dial/Dial.tsx:109` -> change `w-[43%]` to `w-[47%]`.
+   - `src/components/dial/Dial.tsx:105` and `src/components/dial/Dial.tsx:111` -> change `text-[15px]` to `text-[13px] leading-snug`.
+   PRIORITY: HIGH
+
+4. WHAT'S STILL WRONG: Clue-phase input stack is still oversized for mobile height and steals too much vertical budget.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/screens/DevWalkthrough.tsx:281` -> `text-xl` -> `text-lg`, `py-3` -> `py-2.5`.
+   - `src/components/screens/DevWalkthrough.tsx:288` -> `py-4` -> `py-3`.
+   PRIORITY: MEDIUM
+
+5. WHAT'S STILL WRONG: Guess/opposing still miss teammate marker chips on the dial, so consensus readability is materially behind the reference.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/dial/Dial.tsx:10-21` -> add `guessMarkers?: Array<{ angle: number; emoji: string }>` prop.
+   - `src/components/dial/Dial.tsx:82-89` -> render marker chips at radius `DIAL_RADIUS - 30` before needle render.
+   - `src/components/screens/DevWalkthrough.tsx:305-314` and `src/components/screens/DevWalkthrough.tsx:349-358` -> pass demo marker data in guess/opposing phases.
+   PRIORITY: HIGH
+
+6. WHAT'S STILL WRONG: Final gauge zone text is still clipping on edge labels (`YIKES` not fully visible).
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/ui/ScoreGauge.tsx:101` -> move labels further inward: `OUTER_R - 48` -> `OUTER_R - 62`.
+   - `src/components/ui/ScoreGauge.tsx:110` -> reduce label font from `13` to `11.5`.
+   PRIORITY: HIGH
+
+7. WHAT'S STILL WRONG: New regression: final emoji burst now obscures score and gauge labels too aggressively, hurting legibility.
+   EXACT FILE + LINE + CHANGE:
+   - `src/components/screens/DevWalkthrough.tsx:80` -> reduce final burst count from `16` to `8`.
+   - `src/components/screens/DevWalkthrough.tsx:85` -> widen stagger from `75`ms to `110`ms.
+   - `src/components/emoji/FloatingEmoji.tsx:11` -> reduce emoji size from `text-4xl` to `text-3xl`.
+   PRIORITY: HIGH
+
+### Verdict
+FAIL.
+
+This is much better than Round 2, but it still does not pass a Wavelength-faithful visual QA gate: home identity, lobby composition, dial readability cues (markers + label fit), and final gauge legibility are still off.

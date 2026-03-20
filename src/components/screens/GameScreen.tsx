@@ -182,7 +182,7 @@ export default function GameScreen() {
   }
 
   const renderShell = (content: ReactNode, showEmojiBar: boolean) => (
-    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col">
+    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col max-w-[430px] mx-auto w-full">
       <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
       <div className="flex-1 min-h-0 overflow-hidden">{content}</div>
       {showEmojiBar && (
