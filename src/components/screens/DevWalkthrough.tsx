@@ -136,6 +136,10 @@ export default function DevWalkthrough() {
       <main className="flex-1 min-h-0 overflow-hidden">
         {phase === 'home' && (
           <div className="h-full w-full flex flex-col items-center justify-center px-6 pt-4 pb-6 gap-2">
+            <div className="w-full max-w-sm flex items-center justify-between mb-1 text-3xl text-white/95">
+              <button className="w-10 h-10 rounded-full bg-black/55 border border-white/15">⚙️</button>
+              <button className="w-10 h-10 rounded-full bg-black/55 border border-white/15">🏆</button>
+            </div>
             <div className="relative flex items-center justify-center" style={{ width: 320, height: 200 }}>
               <svg viewBox="0 0 320 200" width={320} height={200} className="absolute top-0 left-0">
                 {[
@@ -166,6 +170,12 @@ export default function DevWalkthrough() {
                 className="w-full py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10 active:scale-95 transition-transform"
               >
                 Play
+              </button>
+              <button className="w-full py-4 rounded-3xl bg-black/70 text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10 active:scale-95 transition-transform">
+                My Packs
+              </button>
+              <button className="w-full py-4 rounded-3xl bg-black/70 text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10 active:scale-95 transition-transform">
+                How To Play
               </button>
             </div>
           </div>

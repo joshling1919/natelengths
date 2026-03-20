@@ -96,7 +96,7 @@ export default function HomeScreen() {
 
   if (mode === 'home') {
     return (
-      <div className="relative z-10 flex flex-col items-center justify-center min-h-[100dvh] px-6 gap-2">
+      <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col items-center justify-center px-6 gap-2">
         <HeroGraphic />
         <h1
           className="text-5xl font-bold tracking-tight mt-[-20px]"
@@ -124,7 +124,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <div className="relative z-10 flex flex-col items-center justify-center min-h-[100dvh] px-6 gap-5">
+    <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col items-center justify-center px-6 gap-5">
       <button
         onClick={() => { setMode('home'); setError('') }}
         className="absolute top-6 left-6 text-text-secondary text-2xl"
