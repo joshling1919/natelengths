@@ -52,8 +52,10 @@ html, body {
   position: relative;
   isolation: isolate;
   --viewport-h: 100dvh;
-  --phase-header-h: 28px;
-  --emoji-bar-h: 58px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --phase-header-h: calc(22px + var(--safe-top));
+  --emoji-bar-h: calc(44px + var(--safe-bottom));
 }
 
 /* Starry speckle texture overlay */

@@ -37,12 +37,14 @@ export default function Needle({ angle, draggable, onPointerDown }: NeedleProps)
         onPointerDown={draggable ? onPointerDown : undefined}
       />
 
-      {/* Small center dot */}
+      {/* Center hub */}
       <circle
         cx={DIAL_CENTER_X}
         cy={DIAL_CENTER_Y}
-        r={6}
+        r={26}
         fill="#E63946"
+        stroke="#A40F2E"
+        strokeWidth={2}
       />
     </g>
   )

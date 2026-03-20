@@ -98,7 +98,7 @@ export default function ScoreGauge({ score, maxScore }: ScoreGaugeProps) {
         {ZONES.map((zone) => {
           const midFrac = (zone.startFrac + zone.endFrac) / 2
           const angle = fracToAngle(midFrac)
-          const pos = angleToXY(angle, OUTER_R - 16)
+          const pos = angleToXY(angle, OUTER_R - 48)
           return (
             <text
               key={`label-${zone.label}`}
@@ -107,7 +107,7 @@ export default function ScoreGauge({ score, maxScore }: ScoreGaugeProps) {
               textAnchor="middle"
               dominantBaseline="middle"
               fill="rgba(24,28,48,0.72)"
-              fontSize="16"
+              fontSize="13"
               fontWeight="700"
               letterSpacing="0.03em"
             >

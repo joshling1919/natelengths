@@ -78,14 +78,14 @@ export default function Dial({
 
         {/* Decorative gradient arc */}
         <DialArc gradientId={gradientId} />
+        </g>
 
-        {/* Needle + draggable handle */}
+        {/* Needle + draggable handle (outside clip so center hub isn't clipped) */}
         <Needle
           angle={angle}
           draggable={draggable}
           onPointerDown={handlePointerDown}
         />
-        </g>
 
         {/* Center baseline (outside clip so it renders on top) */}
         <line
@@ -99,16 +99,16 @@ export default function Dial({
       </svg>
 
       {/* Spectrum labels */}
-      <div className="flex justify-between items-start w-full px-3 mt-1.5">
-        <div className="max-w-[45%] text-left">
+      <div className="flex justify-between items-start w-full px-5 mt-2">
+        <div className="w-[43%] text-left">
           <span className="block text-white/85 text-xl leading-none">&#8592;</span>
-          <span className="text-text-primary/85 text-[17px] font-semibold leading-tight break-words">
+          <span className="text-text-primary/85 text-[15px] font-semibold leading-tight break-words">
             {spectrumLeft}
           </span>
         </div>
-        <div className="max-w-[45%] text-right">
+        <div className="w-[43%] text-right">
           <span className="block text-white/85 text-xl leading-none">&#8594;</span>
-          <span className="text-text-primary/85 text-[17px] font-semibold leading-tight break-words">
+          <span className="text-text-primary/85 text-[15px] font-semibold leading-tight break-words">
             {spectrumRight}
           </span>
         </div>

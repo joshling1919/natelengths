@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import type { Spectrum } from '../../lib/types'
 import { SPECTRUMS } from '../../lib/spectrums'
 import { calculateScore, isOpposingGuessCorrect } from '../../lib/scoring'
-import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX } from '../../lib/constants'
+import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX, REACTION_EMOJIS } from '../../lib/constants'
 import Dial from '../dial/Dial'
 import EmojiOverlay from '../emoji/EmojiOverlay'
 import EmojiBar from '../emoji/EmojiBar'
@@ -47,7 +47,7 @@ export default function DevWalkthrough() {
   const { emojis, removeEmoji, sendEmoji } = useFloatingEmojis(undefined, null)
 
   const clueGiver = PLAYER_NAMES.find((p) => p.team === activeTeam)
-  const showEmojiBar = ['guess', 'opposing', 'reveal', 'final'].includes(phase)
+  const showEmojiBar = ['guess', 'opposing', 'reveal'].includes(phase)
 
   useEffect(() => {
     if (phase === 'reveal') {
@@ -57,6 +57,36 @@ export default function DevWalkthrough() {
     const resetTimer = setTimeout(() => setRevealed(false), 0)
     return () => clearTimeout(resetTimer)
   }, [phase])
+
+  // Emoji burst on reveal phase
+  useEffect(() => {
+    if (phase !== 'reveal') return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    for (let i = 0; i < 10; i++) {
+      timers.push(
+        setTimeout(() => {
+          const emoji = REACTION_EMOJIS[Math.floor(Math.random() * REACTION_EMOJIS.length)]
+          sendEmoji(emoji)
+        }, i * 70)
+      )
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [phase, sendEmoji])
+
+  // Emoji burst on final phase (larger burst)
+  useEffect(() => {
+    if (phase !== 'final') return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    for (let i = 0; i < 16; i++) {
+      timers.push(
+        setTimeout(() => {
+          const emoji = REACTION_EMOJIS[Math.floor(Math.random() * REACTION_EMOJIS.length)]
+          sendEmoji(emoji)
+        }, i * 75)
+      )
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [phase, sendEmoji])
 
   const startNewRound = useCallback(() => {
     setNeedleAngle(90)
@@ -125,17 +155,19 @@ export default function DevWalkthrough() {
 
   return (
     <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col">
-      <div className="shrink-0 h-[var(--phase-header-h)] flex items-center justify-center px-3 bg-bg-surface/50">
-        <span className="text-text-secondary text-[10px] uppercase tracking-widest">
-          {phase === 'home' ? '' : `Round ${roundNum}/10 • Team ${activeTeam}'s turn`}
-        </span>
-      </div>
+      {phase !== 'home' && (
+        <div className="shrink-0 h-[var(--phase-header-h)] flex items-center justify-center px-3 bg-bg-surface/50">
+          <span className="text-text-secondary text-[10px] uppercase tracking-widest">
+            Round {roundNum}/10 &bull; Team {activeTeam}&apos;s turn
+          </span>
+        </div>
+      )}
 
       <EmojiOverlay emojis={emojis} onRemove={removeEmoji} />
 
       <main className="flex-1 min-h-0 overflow-hidden">
         {phase === 'home' && (
-          <div className="h-full w-full flex flex-col items-center justify-center px-6 pt-4 pb-6 gap-2">
+          <div className="h-full w-full flex flex-col items-center justify-start px-6 pt-4 pb-6 gap-2">
             <div className="w-full max-w-sm flex items-center justify-between mb-1 text-3xl text-white/95">
               <button className="w-10 h-10 rounded-full bg-black/55 border border-white/15">⚙️</button>
               <button className="w-10 h-10 rounded-full bg-black/55 border border-white/15">🏆</button>
@@ -160,11 +192,11 @@ export default function DevWalkthrough() {
                 ))}
               </svg>
             </div>
-            <h1 className="text-5xl font-bold tracking-tight mt-[-20px]" style={{ fontFamily: "'Righteous', cursive" }}>
+            <h1 className="text-[52px] font-bold tracking-tight mt-[-36px]" style={{ fontFamily: "'Righteous', cursive" }}>
               NATELENGTHS
             </h1>
             <p className="text-text-secondary text-sm mb-4">Nathan&apos;s Bachelor Party Edition</p>
-            <div className="flex flex-col gap-3 w-full max-w-xs mt-4">
+            <div className="flex flex-col gap-3 w-full max-w-xs mt-auto">
               <button
                 onClick={() => goToPhase('lobby')}
                 className="w-full py-4 rounded-3xl bg-bg-elevated text-text-primary font-bold text-lg uppercase tracking-wider border border-white/10 active:scale-95 transition-transform"
@@ -188,11 +220,11 @@ export default function DevWalkthrough() {
               <p className="text-5xl font-bold tracking-[0.3em]">NATE</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 w-full flex-1 min-h-0 mt-4">
+            <div className="grid grid-cols-2 gap-3 w-full mt-3">
               {[1, 2].map((team) => (
                 <div key={team} className="flex flex-col gap-2 min-h-0">
                   <h3 className="text-center font-bold text-accent uppercase text-sm tracking-wider">Team {team}</h3>
-                  <div className="flex flex-col gap-2 flex-1 min-h-0 bg-bg-surface rounded-2xl p-3">
+                  <div className="flex flex-col gap-2 min-h-[220px] bg-bg-surface rounded-2xl p-3">
                     {PLAYER_NAMES.filter((p) => p.team === team).map((p, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <span className="text-2xl">{p.emoji}</span>
@@ -222,9 +254,9 @@ export default function DevWalkthrough() {
               {clueGiver?.emoji} {clueGiver?.name}&apos;s turn to give a clue
             </p>
 
-            <div className="flex-1 min-h-0 flex items-center">
+            <div className="flex-1 min-h-0 flex items-start">
               <Dial
-                className="w-full max-w-[390px] mx-auto"
+                className="w-full max-w-[430px] mx-auto"
                 angle={90}
                 targetAngle={targetAngle}
                 onAngleChange={() => {}}
@@ -266,12 +298,12 @@ export default function DevWalkthrough() {
               <p className="text-text-secondary text-xs uppercase tracking-wider">
                 {clueGiver?.name}&apos;s clue
               </p>
-              <p className="text-[56px] font-black uppercase leading-none mt-1">{submittedClue}</p>
+              <p className="text-[clamp(38px,11vw,56px)] font-black uppercase leading-none mt-1">{submittedClue}</p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-center">
+            <div className="flex-1 min-h-0 flex items-start">
               <Dial
-                className="w-full max-w-[390px] mx-auto"
+                className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}
                 targetAngle={targetAngle}
                 onAngleChange={setNeedleAngle}
@@ -313,9 +345,9 @@ export default function DevWalkthrough() {
               <p className="text-5xl font-black uppercase leading-none mt-1">{submittedClue}</p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-center">
+            <div className="flex-1 min-h-0 flex items-start">
               <Dial
-                className="w-full max-w-[390px] mx-auto"
+                className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}
                 targetAngle={targetAngle}
                 onAngleChange={() => {}}
@@ -333,13 +365,13 @@ export default function DevWalkthrough() {
             <div className="shrink-0 flex gap-3 w-full max-w-xs mx-auto mt-2">
               <button
                 onClick={() => handleOpposingGuess('left')}
-                className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
+                className="flex-1 py-2.5 rounded-3xl bg-bg-elevated text-text-primary font-bold text-2xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
               >
                 &#8592; Left
               </button>
               <button
                 onClick={() => handleOpposingGuess('right')}
-                className="flex-1 py-3 rounded-3xl bg-bg-elevated text-text-primary font-bold text-3xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
+                className="flex-1 py-2.5 rounded-3xl bg-bg-elevated text-text-primary font-bold text-2xl uppercase tracking-wider active:scale-95 transition-transform border border-white/10"
               >
                 Right &#8594;
               </button>
@@ -355,9 +387,9 @@ export default function DevWalkthrough() {
               </p>
             </div>
 
-            <div className="flex-1 min-h-0 flex items-center">
+            <div className="flex-1 min-h-0 flex items-start">
               <Dial
-                className="w-full max-w-[390px] mx-auto"
+                className="w-full max-w-[430px] mx-auto"
                 angle={needleAngle}
                 targetAngle={targetAngle}
                 onAngleChange={() => {}}
@@ -370,7 +402,7 @@ export default function DevWalkthrough() {
 
             <div className="text-center shrink-0">
               <p
-                className="text-5xl font-black"
+                className="text-4xl font-black"
                 style={{
                   color: scoreColors[roundScore],
                   animation: 'scorePopIn 0.5s ease-out 0.8s both',
@@ -379,7 +411,7 @@ export default function DevWalkthrough() {
                 {scoreLabels[roundScore]}
               </p>
               <p
-                className="text-4xl font-bold mt-1"
+                className="text-3xl font-bold mt-1"
                 style={{ animation: 'scorePopIn 0.5s ease-out 1.0s both' }}
               >
                 +{roundScore} points
@@ -404,7 +436,7 @@ export default function DevWalkthrough() {
 
             <button
               onClick={handleNextRound}
-              className="w-full max-w-xs mt-2 mx-auto shrink-0 py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide active:scale-95 transition-transform"
+              className="w-full max-w-xs mt-2 mx-auto shrink-0 py-3 rounded-3xl bg-accent text-bg-primary font-black text-2xl uppercase tracking-wide active:scale-95 transition-transform"
             >
               {roundNum >= 10 ? 'Final Score' : 'Next Round'}
             </button>
@@ -441,16 +473,16 @@ export default function DevWalkthrough() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 w-full max-w-xs mx-auto mt-2 shrink-0" style={{ animation: 'fadeSlideUp 0.5s ease-out 1.2s both' }}>
+            <div className="flex flex-col gap-2 w-full max-w-xs mx-auto mt-2 shrink-0" style={{ animation: 'fadeSlideUp 0.5s ease-out 1.2s both' }}>
               <button
                 onClick={handlePlayAgain}
-                className="w-full py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide active:scale-95 transition-transform"
+                className="w-full py-3 rounded-3xl bg-accent text-bg-primary font-black text-2xl uppercase tracking-wide active:scale-95 transition-transform"
               >
                 Play Again
               </button>
               <button
                 onClick={() => goToPhase('lobby')}
-                className="w-full py-3 rounded-3xl bg-transparent text-accent font-black text-2xl uppercase tracking-wide border border-white/15 active:scale-95 transition-transform"
+                className="w-full py-3 rounded-3xl bg-transparent text-accent font-black text-xl uppercase tracking-wide border border-white/15 active:scale-95 transition-transform"
               >
                 Back To Lobby
               </button>
