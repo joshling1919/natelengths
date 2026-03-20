@@ -9,10 +9,11 @@ import { useEffect, useState } from 'react'
  */
 
 // --- geometry constants ---
-const VB_W = 400
-const VB_H = 230
-const CX = 200
-const CY = 210
+const PAD = 30
+const VB_W = 400 + PAD * 2
+const VB_H = 230 + PAD
+const CX = 200 + PAD
+const CY = 210 + PAD
 const RADIUS = 170
 const ARC_WIDTH = 38
 const INDICATOR_R = 20

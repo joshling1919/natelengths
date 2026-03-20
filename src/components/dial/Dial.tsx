@@ -52,6 +52,14 @@ export default function Dial({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
+        {/* Clip to semicircle so arc stroke doesn't extend past baseline */}
+        <defs>
+          <clipPath id="dialClip">
+            <rect x={0} y={0} width={DIAL_VIEWBOX_WIDTH} height={DIAL_CENTER_Y} />
+          </clipPath>
+        </defs>
+
+        <g clipPath="url(#dialClip)">
         {/* Background scoring zones (faint, decorative) */}
         <ScoringZones />
 
@@ -70,8 +78,9 @@ export default function Dial({
           draggable={draggable}
           onPointerDown={handlePointerDown}
         />
+        </g>
 
-        {/* Center baseline */}
+        {/* Center baseline (outside clip so it renders on top) */}
         <line
           x1={DIAL_CENTER_X - DIAL_RADIUS}
           y1={DIAL_CENTER_Y}
@@ -83,11 +92,11 @@ export default function Dial({
       </svg>
 
       {/* Spectrum labels */}
-      <div className="flex justify-between w-full px-4 mt-2">
-        <span className="text-text-secondary text-sm font-medium max-w-[40%] text-left">
+      <div className="flex justify-between w-full px-6 mt-2">
+        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-left leading-tight">
           {spectrumLeft}
         </span>
-        <span className="text-text-secondary text-sm font-medium max-w-[40%] text-right">
+        <span className="text-text-secondary text-xs font-medium max-w-[45%] text-right leading-tight">
           {spectrumRight}
         </span>
       </div>
