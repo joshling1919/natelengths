@@ -13,6 +13,7 @@ export default function GuessPhase() {
   const players = useGameStore((s) => s.players)
   const isActive = useGameStore((s) => s.isActiveTeamMember())
   const isClueGiver = useGameStore((s) => s.isMyTurnToClue())
+  const addReadyPlayerId = useGameStore((s) => s.addReadyPlayerId)
   const lockedRef = useRef(false)
 
   const { handleAngleChange, needleAngle } = useDialChannel(roomCode ?? undefined)
@@ -36,6 +37,11 @@ export default function GuessPhase() {
       p_round_id: currentRound.id,
       p_angle: needleAngle,
       p_session_token: sessionToken,
+    }).then(({ error }) => {
+      if (error) {
+        console.error('lock_guess failed:', error.message)
+        lockedRef.current = false // Allow retry
+      }
     })
   }, [allReady, isActive, isClueGiver, currentRound, sessionToken, needleAngle])
 
@@ -51,6 +57,8 @@ export default function GuessPhase() {
 
   const handleReady = async () => {
     if (!currentRound || !playerId) return
+    // Optimistic update so allReady triggers immediately
+    addReadyPlayerId(playerId)
     await supabase.from('ready_players').upsert({
       round_id: currentRound.id,
       player_id: playerId,
