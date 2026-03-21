@@ -34,8 +34,6 @@ export default function GameScreen() {
   const setNeedleAngle = useGameStore((s) => s.setNeedleAngle)
   const playerId = useGameStore((s) => s.playerId)
   const isMyTurnToClue = useGameStore((s) => s.isMyTurnToClue())
-  const myPlayer = useGameStore((s) => s.getMyPlayer())
-
   const { emojis, removeEmoji, sendEmoji } = useFloatingEmojis(roomCode, playerId)
 
   const loadState = useCallback(async () => {
@@ -67,8 +65,10 @@ export default function GameScreen() {
   }, [gameId, roomCode, loadState])
 
   // Initialize round with spectrum + target when a new round is created with empty spectrum
+  const players = useGameStore((s) => s.players)
+  const isHost = players.find((p) => p.id === playerId)?.is_host ?? false
   useEffect(() => {
-    if (!currentRound || !sessionToken || !myPlayer?.is_host) return
+    if (!currentRound || !sessionToken || !isHost) return
     if (currentRound.spectrum_left !== '') return // Already initialized
 
     const spectrumIndex = (currentRound.round_number - 1) % sessionSpectrums.length
@@ -83,9 +83,11 @@ export default function GameScreen() {
       p_spectrum_right: spectrum.right,
       p_target_angle: targetAngle,
       p_session_token: sessionToken,
+    }).then(({ error }) => {
+      if (error) console.error('init_round failed:', error.message)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentRound?.id, currentRound?.spectrum_left, sessionToken, myPlayer?.is_host])
+  }, [currentRound?.id, currentRound?.spectrum_left, sessionToken, isHost])
 
   // Reset needle angle when a new round starts
   useEffect(() => {
