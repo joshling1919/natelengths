@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { Spectrum } from '../../lib/types'
 import { SPECTRUMS } from '../../lib/spectrums'
-import { calculateScore, isOpposingGuessCorrect, shouldGameEnd } from '../../lib/scoring'
+import { calculateScore, isOpposingGuessCorrect, shouldGameEnd, shouldCatchUp, getStartingScores } from '../../lib/scoring'
 import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX, REACTION_EMOJIS } from '../../lib/constants'
 import Dial from '../dial/Dial'
 import EmojiOverlay from '../emoji/EmojiOverlay'
@@ -39,7 +39,7 @@ export default function DevWalkthrough() {
   const [revealed, setRevealed] = useState(false)
   const [opposingChoice, setOpposingChoice] = useState<'left' | 'right' | null>(null)
   const [team1Score, setTeam1Score] = useState(0)
-  const [team2Score, setTeam2Score] = useState(0)
+  const [team2Score, setTeam2Score] = useState(1)
   const [roundNum, setRoundNum] = useState(1)
   const [activeTeam, setActiveTeam] = useState<1 | 2>(1)
   const [roundScore, setRoundScore] = useState(0)
@@ -134,15 +134,20 @@ export default function DevWalkthrough() {
       setPhase('final')
       return
     }
+    const activeTotal = activeTeam === 1 ? team1Score : team2Score
+    const opposingTotal = activeTeam === 1 ? team2Score : team1Score
     setRoundNum((r) => r + 1)
-    setActiveTeam((t) => (t === 1 ? 2 : 1))
+    if (!shouldCatchUp(roundScore, activeTotal, opposingTotal)) {
+      setActiveTeam((t) => (t === 1 ? 2 : 1))
+    }
     startNewRound()
     setPhase('clue')
   }
 
   const handlePlayAgain = () => {
-    setTeam1Score(0)
-    setTeam2Score(0)
+    const starting = getStartingScores(1)
+    setTeam1Score(starting.team1)
+    setTeam2Score(starting.team2)
     setRoundNum(1)
     setActiveTeam(1)
     startNewRound()

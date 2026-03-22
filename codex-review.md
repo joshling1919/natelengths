@@ -239,3 +239,123 @@ Concrete fix: use player chips/cards with stronger contrast and larger emoji siz
 10. **Animation timing consistency can be standardized.**
 Evidence: repeated inline animation strings across components (`RevealPhase`, `FinalScore`, `DevWalkthrough`).
 Concrete fix: centralize motion tokens (`--duration-fast`, `--duration-med`, `--ease-pop`) and reuse via utility classes.
+
+# Rules Fix Review
+
+Date: 2026-03-21
+Scope reviewed:
+- `planning/wavelength-rules.md`
+- `planning/rules-audit.md`
+- `src/lib/scoring.ts`
+- `src/lib/scoring.test.ts`
+- `src/lib/constants.ts`
+- `src/components/dial/TargetWedge.tsx`
+- `src/components/phases/ClueGiverView.tsx`
+- `src/components/screens/DevWalkthrough.tsx`
+- `src/components/phases/RevealPhase.tsx`
+- `supabase/migrations/20260320000002_create_rpcs.sql`
+
+## Quick Checks
+
+1. Scoring thresholds parity (`constants.ts` vs SQL RPC): **PASS**
+- Client: `0.035 / 0.075 / 0.14` in `src/lib/constants.ts:5-7`.
+- SQL: same thresholds in `supabase/migrations/20260320000002_create_rpcs.sql:329-332`.
+
+2. `TargetWedge` visual vs scoring math: **PASS (current values match)**
+- Visual half-widths are `6.3 / 13.5 / 25.2` in `src/components/dial/TargetWedge.tsx:11-13`.
+- These exactly equal `threshold * 180` from `src/lib/constants.ts:5-7`.
+
+3. Catch-up rule implemented in client and server: **FAIL**
+- Client walkthrough always alternates teams: `src/components/screens/DevWalkthrough.tsx:138`.
+- Server `advance_round` always alternates teams: `supabase/migrations/20260320000002_create_rpcs.sql:423-424`.
+
+4. Starting handicap implemented in `start_game` SQL: **FAIL**
+- `start_game` does not set initial handicap score; it only sets status/current round/active team in `supabase/migrations/20260320000002_create_rpcs.sql:170-172`.
+
+5. Remaining mismatches from previous audit: **YES** (listed below by severity).
+
+6. Edge cases in new helpers:
+- `shouldCatchUp` and `getStartingScores` are logically fine for expected inputs, but currently unused in runtime flow (only used in tests).
+- `shouldGameEnd` cannot encode “both teams get an overtime turn cycle” from official tie rule by itself.
+
+## CORRECTNESS
+
+1. **Catch-up bonus-turn rule is still not implemented in gameplay flow.**
+- Evidence:
+  - `DevWalkthrough` does not use `shouldCatchUp` and always flips active team (`src/components/screens/DevWalkthrough.tsx:138`).
+  - Server `advance_round` unconditionally alternates active team (`supabase/migrations/20260320000002_create_rpcs.sql:423-424`).
+- Concrete fix:
+  1. In `advance_round`, read prior round score/team and compute catch-up condition (`active_team_score = 4` and still behind after score update); keep same team when true.
+  2. In `DevWalkthrough`, compute next team with `shouldCatchUp(...)` instead of always toggling.
+  3. Add server and client tests for catch-up true/false branches.
+
+2. **Starting handicap (+1 to non-starting team) is still missing in `start_game`.**
+- Evidence:
+  - No score initialization in `start_game` update (`supabase/migrations/20260320000002_create_rpcs.sql:170-172`).
+  - Existing helper `getStartingScores` exists (`src/lib/scoring.ts:69-73`) but is not wired into SQL/client flow.
+- Concrete fix:
+  1. In `start_game`, set initial scores with handicap when activating the game.
+  2. Mirror this in walkthrough/demo state initialization so dev flow matches production.
+  3. Add an RPC-level test/verification query for initial score state immediately after start.
+
+3. **Overtime tie rule remains only partially implemented and can end too early.**
+- Evidence:
+  - Official rule requires each team to play additional rounds when tied (`planning/wavelength-rules.md:71`).
+  - End condition is currently “10+ and not tied” (`src/lib/scoring.ts:47-49`, `supabase/migrations/20260320000002_create_rpcs.sql:415-418`), with no overtime-cycle tracking.
+- Concrete fix:
+  1. Track overtime cycle state in DB (e.g., overtime start round or turns-since-tie).
+  2. Only finalize once the required post-tie team-cycle rule has been satisfied.
+  3. Keep `shouldGameEnd` as a basic helper, but move authoritative overtime completion logic to server state.
+
+4. **Re-spin/target-generation rule is still not addressed.**
+- Evidence:
+  - Target generation remains host-client random in fixed `15..165` range (`src/components/screens/GameScreen.tsx:76-78`, `src/lib/constants.ts:10-11`).
+  - Official rules call for re-spin behavior when visibility condition fails (`planning/wavelength-rules.md:18`).
+- Concrete fix:
+  1. Move target generation to server RPC.
+  2. Implement re-roll or equivalent visibility-safe rule derived from bullseye width.
+  3. Remove hard dependency on host-side `Math.random()` for authoritative targets.
+
+## PRACTICAL RISK
+
+1. **`target_angle` is still exposed to all clients (secret leakage).**
+- Evidence:
+  - Client fetches full `rounds` row via `select('*')` (`src/components/screens/GameScreen.tsx:45`, `src/components/screens/GameScreen.tsx:129-133`).
+  - `Round` type includes `target_angle` for everyone (`src/lib/types.ts:36`).
+- Concrete fix:
+  1. Split round data into public vs secret payloads (RPC/view).
+  2. Gate secret field access to clue giver/server.
+  3. Reveal target to all only in reveal phase.
+
+2. **Psychic communication lockout still not enforced.**
+- Evidence:
+  - Emoji bar is shown in all non-clue phases (`src/components/screens/GameScreen.tsx:211`), without clue-giver exclusion during `guess`/`opposing_guess`.
+- Concrete fix:
+  1. Hide/disable emoji for clue giver during `guess` and `opposing_guess`.
+  2. Optionally enforce this server-side by rejecting clue-giver reactions in locked phases.
+
+3. **Mandatory clue rules remain unvalidated.**
+- Evidence:
+  - Client only checks non-empty + max length (`src/components/phases/ClueGiverView.tsx:14`, `src/components/phases/ClueGiverView.tsx:62`).
+  - SQL `submit_clue` stores clue directly (`supabase/migrations/20260320000002_create_rpcs.sql:258`).
+- Concrete fix:
+  1. Add server-side clue lint/rejection for enforceable constraints (numbers/card words).
+  2. Return structured validation errors from RPC and surface them in UI.
+
+4. **Team-balance and first-psychic setup rules are still not implemented.**
+- Evidence:
+  - Start checks only “both teams non-empty” (`supabase/migrations/20260320000002_create_rpcs.sql:155-164`).
+  - First clue giver still auto-selects first team-1 joiner (`supabase/migrations/20260320000002_create_rpcs.sql:166-167`).
+- Concrete fix:
+  1. Enforce team-size delta threshold (e.g., `<= 1`) before start.
+  2. Add explicit round-one psychic selection in lobby flow.
+
+## NICE-TO-HAVE
+
+1. **`TargetWedge` duplicates scoring geometry as hardcoded numbers.**
+- Evidence:
+  - Hardcoded half-widths in `src/components/dial/TargetWedge.tsx:11-13`.
+  - Canonical thresholds live separately in `src/lib/constants.ts:5-7`.
+- Concrete fix:
+  1. Derive `halfWidth` directly from `SCORING_BANDS` (`threshold * 180`) in one shared mapping utility.
+  2. Add a small unit test asserting wedge geometry generation from constants.

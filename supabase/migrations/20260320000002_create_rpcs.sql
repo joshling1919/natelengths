@@ -168,7 +168,7 @@ BEGIN
 
   -- Update game status
   UPDATE games
-  SET status = 'in_progress', current_round = 1, active_team = 1, updated_at = now()
+  SET status = 'in_progress', current_round = 1, active_team = 1, team_2_score = 1, updated_at = now()
   WHERE id = p_game_id;
 
   -- Create first round (spectrum selection will be done client-side, passed in later)
@@ -388,6 +388,8 @@ DECLARE
   v_clue_giver_idx INTEGER;
   v_clue_giver_id UUID;
   v_round_id UUID;
+  v_prev_score INTEGER;
+  v_prev_team INTEGER;
 BEGIN
   -- Verify caller belongs to this game
   SELECT id INTO v_caller_id
@@ -420,8 +422,22 @@ BEGIN
     RETURN jsonb_build_object('finished', true);
   END IF;
 
-  -- Alternate teams
-  v_next_team := CASE WHEN v_game.active_team = 1 THEN 2 ELSE 1 END;
+  -- Fetch previous round info for catch-up check
+  SELECT active_team_score, active_team INTO v_prev_score, v_prev_team
+  FROM rounds WHERE game_id = p_game_id ORDER BY round_number DESC LIMIT 1;
+
+  -- Check catch-up rule: bullseye (4) AND still behind
+  IF v_prev_score = 4 THEN
+    IF v_prev_team = 1 AND v_game.team_1_score < v_game.team_2_score THEN
+      v_next_team := 1;
+    ELSIF v_prev_team = 2 AND v_game.team_2_score < v_game.team_1_score THEN
+      v_next_team := 2;
+    ELSE
+      v_next_team := CASE WHEN v_game.active_team = 1 THEN 2 ELSE 1 END;
+    END IF;
+  ELSE
+    v_next_team := CASE WHEN v_game.active_team = 1 THEN 2 ELSE 1 END;
+  END IF;
 
   -- Get team players sorted by join order
   SELECT array_agg(id ORDER BY joined_at) INTO v_team_players
