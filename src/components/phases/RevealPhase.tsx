@@ -1,5 +1,6 @@
 import { useGameStore } from '../../store/gameStore'
 import { supabase } from '../../lib/supabase'
+import { shouldGameEnd } from '../../lib/scoring'
 import Dial from '../dial/Dial'
 
 export default function RevealPhase() {
@@ -18,8 +19,8 @@ export default function RevealPhase() {
     })
   }
 
-  const scoreLabels = ['NOPE', 'Near', 'Good', 'Close!', 'BULLSEYE!']
-  const scoreColors = ['#E63946', '#C0392B', '#E8532F', '#FF8C00', '#FFD700']
+  const scoreLabels = ['NOPE', 'N/A', 'Good', 'Close!', 'BULLSEYE!']
+  const scoreColors = ['#E63946', '#E63946', '#E8532F', '#FF8C00', '#FFD700']
 
   return (
     <div className="h-full w-full flex flex-col px-5 pt-2 pb-2">
@@ -81,7 +82,7 @@ export default function RevealPhase() {
           onClick={handleNextRound}
           className="w-full max-w-xs mx-auto py-3 rounded-3xl bg-accent text-bg-primary font-black text-3xl uppercase tracking-wide transition-all shrink-0"
         >
-          {game.current_round >= game.total_rounds ? 'Final Score' : 'Next Round'}
+          {shouldGameEnd(game.team_1_score, game.team_2_score) ? 'Final Score' : 'Next Round'}
         </button>
       )}
 

@@ -326,16 +326,15 @@ BEGIN
 
   -- Calculate active team score (thresholds must match client SCORING_BANDS)
   v_distance := abs(v_target_angle - v_guess_angle) / 180.0;
-  IF v_distance <= 0.02 THEN v_active_score := 4;
-  ELSIF v_distance <= 0.05 THEN v_active_score := 3;
-  ELSIF v_distance <= 0.08 THEN v_active_score := 2;
-  ELSIF v_distance <= 0.12 THEN v_active_score := 1;
+  IF v_distance <= 0.035 THEN v_active_score := 4;
+  ELSIF v_distance <= 0.075 THEN v_active_score := 3;
+  ELSIF v_distance <= 0.14 THEN v_active_score := 2;
   ELSE v_active_score := 0;
   END IF;
 
-  -- Calculate opposing bonus
+  -- Calculate opposing bonus (no bonus when active team hits bullseye)
   v_opposing_bonus := 0;
-  IF v_target_angle != v_guess_angle THEN
+  IF v_active_score != 4 AND v_target_angle != v_guess_angle THEN
     IF (p_direction = 'left' AND v_target_angle < v_guess_angle) OR
        (p_direction = 'right' AND v_target_angle > v_guess_angle) THEN
       v_opposing_bonus := 1;
@@ -413,7 +412,9 @@ BEGIN
   SELECT * INTO v_game FROM games WHERE id = p_game_id;
   v_next_round := v_game.current_round + 1;
 
-  IF v_next_round > v_game.total_rounds THEN
+  -- Score-based game end: either team has 10+ and is strictly ahead
+  IF GREATEST(v_game.team_1_score, v_game.team_2_score) >= 10
+     AND v_game.team_1_score != v_game.team_2_score THEN
     -- Game over
     UPDATE games SET status = 'finished', updated_at = now() WHERE id = p_game_id;
     RETURN jsonb_build_object('finished', true);

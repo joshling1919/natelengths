@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { Spectrum } from '../../lib/types'
 import { SPECTRUMS } from '../../lib/spectrums'
-import { calculateScore, isOpposingGuessCorrect } from '../../lib/scoring'
+import { calculateScore, isOpposingGuessCorrect, shouldGameEnd } from '../../lib/scoring'
 import { TARGET_ANGLE_MIN, TARGET_ANGLE_MAX, REACTION_EMOJIS } from '../../lib/constants'
 import Dial from '../dial/Dial'
 import EmojiOverlay from '../emoji/EmojiOverlay'
@@ -130,12 +130,11 @@ export default function DevWalkthrough() {
   }
 
   const handleNextRound = () => {
-    const next = roundNum + 1
-    if (next > 10) {
+    if (shouldGameEnd(team1Score, team2Score)) {
       setPhase('final')
       return
     }
-    setRoundNum(next)
+    setRoundNum((r) => r + 1)
     setActiveTeam((t) => (t === 1 ? 2 : 1))
     startNewRound()
     setPhase('clue')
@@ -150,15 +149,15 @@ export default function DevWalkthrough() {
     setPhase('home')
   }
 
-  const scoreLabels = ['NOPE', 'Near', 'Good', 'Close!', 'BULLSEYE!']
-  const scoreColors = ['#E63946', '#C0392B', '#E8532F', '#FF8C00', '#FFD700']
+  const scoreLabels = ['NOPE', 'N/A', 'Good', 'Close!', 'BULLSEYE!']
+  const scoreColors = ['#E63946', '#E63946', '#E8532F', '#FF8C00', '#FFD700']
 
   return (
     <div className="relative z-10 h-[var(--viewport-h)] max-h-[var(--viewport-h)] overflow-hidden flex flex-col max-w-[430px] mx-auto w-full">
       {phase !== 'home' && (
         <div className="shrink-0 h-[var(--phase-header-h)] flex items-center justify-center px-3 bg-bg-surface/50">
           <span className="text-text-secondary text-[10px] uppercase tracking-widest">
-            Round {roundNum}/10 &bull; Team {activeTeam}&apos;s turn
+            Round {roundNum} &bull; Team {activeTeam}&apos;s turn
           </span>
         </div>
       )}
@@ -249,26 +248,35 @@ export default function DevWalkthrough() {
         )}
 
         {phase === 'clue' && (
-          <div className="h-full w-full flex flex-col items-center px-6 pt-3 pb-4 gap-2">
+          <div className="h-full w-full flex flex-col items-center justify-center px-6 pt-3 pb-4 gap-6">
             <p className="text-text-secondary text-sm uppercase tracking-wider text-center shrink-0">
-              {clueGiver?.emoji} {clueGiver?.name}&apos;s turn to give a clue
+              You&apos;re the clue giver
             </p>
 
-            <div className="flex-1 min-h-0 flex items-center justify-center">
-              <Dial
-                className="w-full max-w-[430px] mx-auto"
-                angle={90}
-                targetAngle={targetAngle}
-                onAngleChange={() => {}}
-                draggable={false}
-                revealed={true}
-                spectrumLeft={spectrum.left}
-                spectrumRight={spectrum.right}
-              />
+            {/* Spectrum bar showing target position without the full dial */}
+            <div className="w-full max-w-xs shrink-0">
+              <div className="relative h-3 rounded-full bg-bg-elevated overflow-hidden">
+                <div
+                  className="absolute top-0 left-0 h-full rounded-full"
+                  style={{
+                    background: 'linear-gradient(to right, #E63946, #F4A623, #FFD700, #F4A623, #E63946)',
+                    width: '100%',
+                    opacity: 0.4,
+                  }}
+                />
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-accent border-2 border-white shadow-lg"
+                  style={{ left: `${(targetAngle / 180) * 100}%`, transform: 'translate(-50%, -50%)' }}
+                />
+              </div>
+              <div className="flex justify-between mt-2">
+                <span className="text-text-secondary text-[11px] leading-snug">{spectrum.left}</span>
+                <span className="text-text-secondary text-[11px] leading-snug text-right">{spectrum.right}</span>
+              </div>
             </div>
 
-            <p className="text-text-secondary text-xs text-center shrink-0">
-              The target is shown above. Give a clue that maps to that spot on the spectrum.
+            <p className="text-text-secondary text-sm text-center shrink-0">
+              Give a clue that points your team to the target
             </p>
 
             <input
@@ -278,7 +286,7 @@ export default function DevWalkthrough() {
               onChange={(e) => setClue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSubmitClue()}
               maxLength={50}
-              className="w-full max-w-xs mx-auto shrink-0 px-4 py-3 rounded-2xl bg-bg-elevated text-text-primary text-center text-xl font-bold placeholder:text-text-secondary/50 placeholder:font-normal placeholder:text-lg outline-none focus:ring-2 focus:ring-accent"
+              className="w-full max-w-xs mx-auto shrink-0 px-4 py-4 rounded-2xl bg-bg-elevated text-text-primary text-center text-2xl font-bold placeholder:text-text-secondary/50 placeholder:font-normal placeholder:text-lg outline-none focus:ring-2 focus:ring-accent"
               autoFocus
             />
 
@@ -438,7 +446,7 @@ export default function DevWalkthrough() {
               onClick={handleNextRound}
               className="w-full max-w-xs mt-2 mx-auto shrink-0 py-3 rounded-3xl bg-accent text-bg-primary font-black text-2xl uppercase tracking-wide active:scale-95 transition-transform"
             >
-              {roundNum >= 10 ? 'Final Score' : 'Next Round'}
+              {shouldGameEnd(team1Score, team2Score) ? 'Final Score' : 'Next Round'}
             </button>
           </div>
         )}

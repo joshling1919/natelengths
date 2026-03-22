@@ -13,8 +13,8 @@ export default function FinalScore() {
   const tie = game.team_1_score === game.team_2_score
 
   const winningScore = Math.max(game.team_1_score, game.team_2_score)
-  // Max possible score: 4 points per round * total_rounds
-  const maxPossible = game.total_rounds * 4
+  // Use a reasonable max for the gauge (game ends at 10+, but scores can go higher in overtime)
+  const maxPossible = Math.max(winningScore + 4, 20)
 
   const handlePlayAgain = () => {
     // Navigate back to the game lobby to start a new game
